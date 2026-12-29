@@ -5,7 +5,7 @@ Grow the pale thread from the mother colony to every glowing
 root knot before the spore purse empties.
 
 **Play:** https://namdev-muse.github.io/mycelium-atlas/
-*(v0.4.0 — rot, rain and slugs awake from grove VII. Run locally with
+*(v0.5.0 — rot, rain and slugs awake from grove VII. Run locally with
 `npm run serve` and open http://localhost:8997/.)*
 
 ![The atlas plate menu](docs/screenshots/menu.png)

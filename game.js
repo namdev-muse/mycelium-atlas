@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.4.0 — 3D birchwood forest-floor puzzle.
+// The Mycelium Atlas v0.5.0 — 3D birchwood forest-floor puzzle.
 // Grow the pale thread from the mother colony to every root knot
 // before the spore purse empties. Sim lives in physics.js; this
 // file is scene, input, juice and the field-journal UI.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, GROVES, SEALED_GROVES, SYSTEMS, parseGrove, createState,
   grow, denial, legalMoves, tipOf, tileAt, tileCost, solve, key, countdowns,
-} from './physics.js?v=0.4.0';
+} from './physics.js?v=0.5.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -73,20 +73,41 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.22;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x2a5245);
-scene.fog = new THREE.Fog(0x2a5245, 30, 72);
+scene.fog = new THREE.Fog(0x33584a, 26, 68);
+// Dusk sky dome: deep teal overhead melting to amber at the
+// horizon behind the birch ring — the plate's painted backdrop.
+{
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(58, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 vP;
+        void main(){
+          float h = normalize(vP).y;
+          vec3 deep = vec3(0.07, 0.20, 0.19);
+          vec3 mid = vec3(0.16, 0.36, 0.30);
+          vec3 glow = vec3(0.85, 0.58, 0.28);
+          vec3 col = mix(mid, deep, smoothstep(0.05, 0.65, h));
+          col = mix(glow, col, smoothstep(-0.06, 0.22, h));
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    }));
+  scene.add(sky);
+}
 
 const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 120);
 const camTarget = new THREE.Vector3(0, 0, 0);
 let camDist = 13, camShake = 0;
 
-const hemi = new THREE.HemisphereLight(0xcfe4d2, 0x3a2c1e, 1.05);
+const hemi = new THREE.HemisphereLight(0xd8ecd4, 0x4a3520, 1.2);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffd9a0, 2.35);
+const sun = new THREE.DirectionalLight(0xffc98a, 2.7);
 sun.position.set(9, 15, 6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -94,6 +115,9 @@ sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
 sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
 sun.shadow.bias = -0.0004;
 scene.add(sun);
+const rim = new THREE.DirectionalLight(0x7fb8a8, 0.85);
+rim.position.set(-10, 7, -9);
+scene.add(rim);
 const tipLight = new THREE.PointLight(0xffc46b, 6, 6, 1.8);
 scene.add(tipLight);
 
@@ -108,10 +132,10 @@ function canvasTexture(draw, w = 256, h = 256) {
   return tex;
 }
 const mossTex = canvasTexture((ctx, w, h) => {
-  ctx.fillStyle = '#5d7a4a'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#64824e'; ctx.fillRect(0, 0, w, h);
   const rnd = seeded(41);
   for (let i = 0; i < 2600; i++) {
-    const g = ['#6d8a52', '#4e6b3e', '#7d9a5c', '#55703f'][(rnd() * 4) | 0];
+    const g = ['#74945a', '#527244', '#87a868', '#5d7f4a', '#93b274'][(rnd() * 4) | 0];
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(rnd() * w, rnd() * h, 1 + rnd() * 3.4, 0, 7);
@@ -119,13 +143,13 @@ const mossTex = canvasTexture((ctx, w, h) => {
   }
 });
 const dryTex = canvasTexture((ctx, w, h) => {
-  ctx.fillStyle = '#c49a4e'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#d3af6d'; ctx.fillRect(0, 0, w, h);
   const rnd = seeded(97);
   for (let i = 0; i < 1500; i++) {
-    ctx.fillStyle = ['#b98a3e', '#d4ac62', '#a87c34', '#e0bc76'][(rnd() * 4) | 0];
+    ctx.fillStyle = ['#c29c55', '#e2c384', '#b28a44', '#ecd09a'][(rnd() * 4) | 0];
     ctx.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 7, 1 + rnd() * 2);
   }
-  ctx.strokeStyle = 'rgba(120,84,30,.5)';
+  ctx.strokeStyle = 'rgba(110,76,28,.65)'; ctx.lineWidth = 1.6;
   for (let i = 0; i < 26; i++) {
     ctx.beginPath();
     let x = rnd() * w, y = rnd() * h;
@@ -160,19 +184,25 @@ const soilTex = canvasTexture((ctx, w, h) => {
 
 const MAT = {
   moss: new THREE.MeshStandardMaterial({ map: mossTex, roughness: 0.95 }),
-  dry: new THREE.MeshStandardMaterial({ map: dryTex, color: 0xe2cda2, roughness: 1 }),
+  mossLight: new THREE.MeshStandardMaterial({ map: mossTex, color: 0xd6e4b8, roughness: 0.95 }),
+  mossDeep: new THREE.MeshStandardMaterial({ map: mossTex, color: 0x9db088, roughness: 0.95 }),
+  dry: new THREE.MeshStandardMaterial({ map: dryTex, color: 0xf7ead0, roughness: 1 }),
+  dryLight: new THREE.MeshStandardMaterial({ map: dryTex, color: 0xffffff, roughness: 1 }),
   soil: new THREE.MeshStandardMaterial({ map: soilTex, roughness: 1 }),
   rock: new THREE.MeshStandardMaterial({ color: 0x96988e, roughness: 0.9, flatShading: true }),
   bark: new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.85 }),
-  canopy: new THREE.MeshStandardMaterial({ color: 0x2e5747, roughness: 1, flatShading: true }),
-  canopyDark: new THREE.MeshStandardMaterial({ color: 0x21453a, roughness: 1, flatShading: true }),
-  fern: new THREE.MeshStandardMaterial({ color: 0x4e7a4a, roughness: 0.9, side: THREE.DoubleSide }),
+  canopy: new THREE.MeshStandardMaterial({ color: 0x3a6a50, roughness: 1, flatShading: true }),
+  canopyDark: new THREE.MeshStandardMaterial({ color: 0x2c5a44, roughness: 1, flatShading: true }),
+  fern: new THREE.MeshStandardMaterial({ color: 0x5f8f52, roughness: 0.9, side: THREE.DoubleSide }),
   stem: new THREE.MeshStandardMaterial({ color: 0xe9dcc0, roughness: 0.8 }),
-  capAmber: new THREE.MeshStandardMaterial({ color: 0xc98a2d, roughness: 0.55, emissive: 0x6b4208, emissiveIntensity: 0.55 }),
+  capAmber: new THREE.MeshStandardMaterial({ color: 0xe09a2e, roughness: 0.45, emissive: 0x8a5208, emissiveIntensity: 0.85 }),
   capRust: new THREE.MeshStandardMaterial({ color: 0xa85a34, roughness: 0.6, emissive: 0x431c08, emissiveIntensity: 0.4 }),
   thread: new THREE.MeshStandardMaterial({ color: 0xf2e0b4, roughness: 0.45, emissive: 0xd9a54a, emissiveIntensity: 0.5 }),
   rootKnot: new THREE.MeshStandardMaterial({ color: 0xd98f36, roughness: 0.4, emissive: 0xa86a14, emissiveIntensity: 1.0 }),
   rootFed: new THREE.MeshStandardMaterial({ color: 0xffe9b8, roughness: 0.35, emissive: 0xe8b45a, emissiveIntensity: 1.5 }),
+  rootRing: new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.9 }),
+  litter: new THREE.MeshStandardMaterial({ color: 0x6b4e30, roughness: 1, transparent: true, opacity: 0.75 }),
+  glowDisc: new THREE.MeshStandardMaterial({ color: 0xf0c268, roughness: 0.4, emissive: 0xa86a14, emissiveIntensity: 0.7, transparent: true, opacity: 0.55 }),
   tip: new THREE.MeshStandardMaterial({ color: 0xfff3cf, roughness: 0.3, emissive: 0xffc46b, emissiveIntensity: 1.9 }),
   // Depth seeds (M2): signs of the sealed systems, inert for now.
   rotStain: new THREE.MeshStandardMaterial({ color: 0x3d2b33, roughness: 1 }),
@@ -191,7 +221,7 @@ scene.add(backdrop);
   groundTex.repeat.set(15, 15);
   groundTex.needsUpdate = true;
   const ground = new THREE.Mesh(new THREE.CircleGeometry(38, 48),
-    new THREE.MeshStandardMaterial({ map: groundTex, color: 0x77875e, roughness: 1 }));
+    new THREE.MeshStandardMaterial({ map: groundTex, color: 0x93a474, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.62;
   ground.receiveShadow = true;
@@ -202,30 +232,58 @@ scene.add(backdrop);
       [21, -25, 11, MAT.canopy], [-27, -16, 10, MAT.canopy]]) {
     const hill = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), mat);
     hill.scale.y = 0.24;
-    hill.position.set(x, -1.8, z);
+    hill.position.set(x, -1.7, z);
     backdrop.add(hill);
   }
   // Birch trunks with canopy blobs, ringed around the grove.
   for (let i = 0; i < 26; i++) {
     const ang = (i / 26) * Math.PI * 2 + rnd() * 0.22;
-    const dist = 13.5 + rnd() * 9;
+    const dist = 11.5 + rnd() * 7.5;
     const x = Math.cos(ang) * dist, z = Math.sin(ang) * dist * 0.82 - 2.5;
     if (z > 2.5) continue; // keep the camera side open
     const h = 5.8 + rnd() * 3.2;
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.3, h, 10), MAT.bark);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.38, h, 10), MAT.bark);
     trunk.position.set(x, h / 2 - 0.6, z);
     trunk.rotation.z = (rnd() - 0.5) * 0.07;
     trunk.castShadow = true;
     backdrop.add(trunk);
     for (let j = 0; j < 3; j++) {
       const blob = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(1.5 + rnd() * 1.5, 1),
+        new THREE.IcosahedronGeometry(1.9 + rnd() * 1.7, 1),
         rnd() < 0.5 ? MAT.canopy : MAT.canopyDark);
-      blob.position.set(x + (rnd() - 0.5) * 2.4, h - 0.4 + rnd() * 1.6, z + (rnd() - 0.5) * 1.6);
+      blob.position.set(x + (rnd() - 0.5) * 2.6, h - 1.5 + rnd() * 1.7, z + (rnd() - 0.5) * 1.6);
       blob.scale.y = 0.72;
       blob.castShadow = false;
       backdrop.add(blob);
     }
+  }
+  // Forest-floor dressing between plinth and birch ring: fern
+  // tufts, mushroom clusters, stones and leaf-litter discs, so
+  // the surround is a wood, not a lawn. Kept off the camera axis.
+  for (let i = 0; i < 90; i++) {
+    const ang = rnd() * Math.PI * 2;
+    const dist = 5.6 + rnd() * 7.5;
+    const x = Math.cos(ang) * dist, z = Math.sin(ang) * dist * 0.8 - 0.6;
+    if (Math.abs(x) < 5.4 && z > -4.4 && z < 4.4) continue;
+    const pick = rnd();
+    let obj;
+    if (pick < 0.42) obj = fern(0.55 + rnd() * 0.6, rnd);
+    else if (pick < 0.68) {
+      obj = new THREE.Group();
+      obj.add(mushroom(0.7 + rnd() * 0.7, rnd() < 0.6 ? MAT.capRust : MAT.capAmber, rnd));
+      const m2 = mushroom(0.45 + rnd() * 0.4, MAT.capRust, rnd);
+      m2.position.set(0.3, 0, 0.2); obj.add(m2);
+    } else if (pick < 0.84) {
+      obj = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22 + rnd() * 0.3, 0), MAT.rock);
+      obj.position.y = 0.1; obj.scale.y = 0.65; obj.castShadow = true;
+    } else {
+      obj = new THREE.Mesh(new THREE.CircleGeometry(0.28 + rnd() * 0.34, 14), MAT.litter);
+      obj.rotation.x = -Math.PI / 2; obj.position.y = 0.015;
+    }
+    obj.position.x = x; obj.position.z = z;
+    if (obj.position.y === 0) obj.position.y = -0.6;
+    else obj.position.y += -0.6;
+    backdrop.add(obj);
   }
   // Fallen log with shelf mushrooms.
   const log = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 4.2, 12), MAT.bark);
@@ -247,7 +305,7 @@ const flySeed = [];
 }
 flyGeo.setAttribute('position', new THREE.BufferAttribute(flyPos, 3));
 const flies = new THREE.Points(flyGeo, new THREE.PointsMaterial({
-  color: 0xffd98a, size: 0.09, transparent: true, opacity: 0.85,
+  color: 0xffd98a, size: 0.07, transparent: true, opacity: 0.85,
   depthWrite: false, blending: THREE.AdditiveBlending,
 }));
 scene.add(flies);
@@ -311,7 +369,7 @@ function rotStainDress(rnd) {
     const disc = new THREE.Mesh(new THREE.CircleGeometry(0.16 + rnd() * 0.17, 18),
       i % 2 ? MAT.rotStainPale : MAT.rotStain);
     disc.rotation.x = -Math.PI / 2;
-    disc.position.set((rnd() - 0.5) * 0.44, 0.012 + i * 0.007, (rnd() - 0.5) * 0.44);
+    disc.position.set((rnd() - 0.5) * 0.44, 0.062 + i * 0.007, (rnd() - 0.5) * 0.44);
     disc.scale.y = 0.72 + rnd() * 0.4;
     grp.add(disc);
   }
@@ -326,17 +384,17 @@ function rainSheenDress(rnd) {
   const grp = new THREE.Group();
   const pool = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24), MAT.sheen);
   pool.rotation.x = -Math.PI / 2;
-  pool.position.y = 0.015;
+  pool.position.y = 0.065;
   pool.scale.set(1.15, 0.78, 1);
   grp.add(pool);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.014, 6, 28), MAT.sheen);
   rim.rotation.x = Math.PI / 2;
-  rim.position.y = 0.02;
+  rim.position.y = 0.07;
   rim.scale.set(1.15, 0.78, 1);
   grp.add(rim);
   for (let i = 0; i < 6; i++) {
     const drop = new THREE.Mesh(new THREE.SphereGeometry(0.028 + rnd() * 0.02, 8, 6), MAT.sheen);
-    drop.position.set((rnd() - 0.5) * 0.7, 0.03, (rnd() - 0.5) * 0.7);
+    drop.position.set((rnd() - 0.5) * 0.7, 0.08, (rnd() - 0.5) * 0.7);
     grp.add(drop);
   }
   return grp;
@@ -381,7 +439,7 @@ function slugTrailDress(rnd, withSlug = true) {
     const t = i / 7;
     const bead = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 6), MAT.slugTrail);
     bead.scale.set(1.25, 0.22, 0.8);
-    bead.position.set(-0.38 + t * 0.76, 0.018, Math.sin(t * 4.4) * 0.17);
+    bead.position.set(-0.38 + t * 0.76, 0.068, Math.sin(t * 4.4) * 0.17);
     grp.add(bead);
   }
   if (!withSlug) return grp;
@@ -408,8 +466,10 @@ function buildGrove(g) {
   const tileGeo = new THREE.BoxGeometry(0.94, 1, 0.94);
   for (const tile of g.tiles) {
     const top = tileTop(g, tile);
-    const mat = tile.dry ? MAT.dry : MAT.moss;
-    const mesh = new THREE.Mesh(tileGeo, mat);
+    const variant = seeded(tile.x * 91 + tile.y * 37 + g.id * 7)();
+    const mat = tile.dry ? (variant < 0.5 ? MAT.dry : MAT.dryLight)
+      : variant < 0.4 ? MAT.moss : variant < 0.72 ? MAT.mossLight : MAT.mossDeep;
+    const mesh = new THREE.Mesh(tileGeo, tile.dry ? MAT.dry : MAT.mossDeep);
     const h = top + 0.35;
     mesh.scale.y = h;
     mesh.position.set(tile.x - (g.cols - 1) / 2, top - h / 2, tile.y - (g.rows - 1) / 2);
@@ -418,6 +478,11 @@ function buildGrove(g) {
     mesh.userData.tile = tile;
     groveGroup.add(mesh);
     tileMeshes.push(mesh);
+    // Stepped inset plate: the authored top surface of the tile.
+    const inset = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.06, 0.85), mat);
+    inset.position.set(mesh.position.x, top + 0.02, mesh.position.z);
+    inset.receiveShadow = true;
+    groveGroup.add(inset);
     const wx = mesh.position.x, wz = mesh.position.z;
     if (tile.rock) {
       const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 0), MAT.rock);
@@ -430,19 +495,23 @@ function buildGrove(g) {
       pebble.position.set(wx + 0.3, top + 0.07, wz + 0.26);
       pebble.castShadow = true;
       groveGroup.add(pebble);
+      const mossCap = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), MAT.mossLight);
+      mossCap.scale.set(1, 0.32, 1);
+      mossCap.position.set(wx - 0.05, top + 0.42, wz - 0.04);
+      groveGroup.add(mossCap);
     } else if (tile.root) {
       const knot = new THREE.Group();
-      const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), MAT.rootKnot);
+      const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), MAT.rootKnot);
       core.position.y = 0.16;
       core.castShadow = true;
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 8, 28), MAT.rootKnot);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.045, 8, 28), MAT.rootRing);
       ring.rotation.x = Math.PI / 2;
       ring.position.y = 0.07;
       knot.add(core, ring);
       // Root fingers gripping the moss.
       for (let i = 0; i < 5; i++) {
         const ang = (i / 5) * Math.PI * 2 + rnd() * 0.5;
-        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.05, 0.42, 6), MAT.capRust);
+        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.46, 6), MAT.rootRing);
         finger.position.set(Math.cos(ang) * 0.24, 0.05, Math.sin(ang) * 0.24);
         finger.rotation.set(Math.sin(ang) * 1.25, 0, -Math.cos(ang) * 1.25);
         knot.add(finger);
@@ -454,7 +523,10 @@ function buildGrove(g) {
       rootMeshes.set(key(tile.x, tile.y), knot);
     } else if (tile.start) {
       const colony = new THREE.Group();
-      colony.add(mushroom(1.5, MAT.capAmber, rnd));
+      const colonyDisc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), MAT.glowDisc);
+      colonyDisc.rotation.x = -Math.PI / 2; colonyDisc.position.y = 0.06;
+      colony.add(colonyDisc);
+      colony.add(mushroom(1.6, MAT.capAmber, rnd));
       const m2 = mushroom(0.95, MAT.capRust, rnd); m2.position.set(0.3, 0, 0.22); colony.add(m2);
       const m3 = mushroom(0.7, MAT.capAmber, rnd); m3.position.set(-0.28, 0, 0.26); colony.add(m3);
       const m4 = mushroom(0.55, MAT.capRust, rnd); m4.position.set(-0.2, 0, -0.28); colony.add(m4);
@@ -462,7 +534,10 @@ function buildGrove(g) {
       groveGroup.add(colony);
     } else if (tile.nutrient) {
       const cluster = new THREE.Group();
-      cluster.add(mushroom(0.85, MAT.capAmber, rnd));
+      const amberDisc = new THREE.Mesh(new THREE.CircleGeometry(0.36, 24), MAT.glowDisc);
+      amberDisc.rotation.x = -Math.PI / 2; amberDisc.position.y = 0.06;
+      cluster.add(amberDisc);
+      cluster.add(mushroom(0.95, MAT.capAmber, rnd));
       const m2 = mushroom(0.55, MAT.capAmber, rnd); m2.position.set(0.26, 0, 0.18); cluster.add(m2);
       const m3 = mushroom(0.45, MAT.capAmber, rnd); m3.position.set(-0.24, 0, 0.2); cluster.add(m3);
       cluster.position.set(wx, top, wz);
@@ -493,8 +568,8 @@ function buildGrove(g) {
   tipMesh.castShadow = true;
   groveGroup.add(tipMesh);
   scene.add(groveGroup);
-  camDist = Math.max(g.cols, g.rows * 1.7) * 1.38 + 2.6;
-  camTarget.set(-0.55, 0.1, 0.15);
+  camDist = Math.max(g.cols, g.rows * 1.55) * 1.14 + 1.9;
+  camTarget.set(-0.85, 0.1, 0.15);
 }
 
 function disposeGroup(grp) {
@@ -507,7 +582,7 @@ function disposeGroup(grp) {
 function rebuildThread(state) {
   if (threadMesh) {
     groveGroup.remove(threadMesh);
-    threadMesh.geometry.dispose();
+    threadMesh.traverse((obj) => { if (obj.geometry) obj.geometry.dispose(); });
     threadMesh = null;
   }
   const g = state.grove;
@@ -518,9 +593,18 @@ function rebuildThread(state) {
   });
   if (pts.length === 1) pts.push(pts[0].clone().add(new THREE.Vector3(0.001, 0.02, 0)));
   const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.08);
-  const geo = new THREE.TubeGeometry(curve, Math.max(8, pts.length * 6), 0.055, 8, false);
-  threadMesh = new THREE.Mesh(geo, MAT.thread);
-  threadMesh.castShadow = true;
+  const geo = new THREE.TubeGeometry(curve, Math.max(8, pts.length * 6), 0.05, 8, false);
+  threadMesh = new THREE.Group();
+  const tube = new THREE.Mesh(geo, MAT.thread);
+  tube.castShadow = true;
+  threadMesh.add(tube);
+  // Hyphal nodes where the thread settles on each tile.
+  for (const pt of pts) {
+    const node = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), MAT.thread);
+    node.scale.y = 0.7;
+    node.position.copy(pt);
+    threadMesh.add(node);
+  }
   groveGroup.add(threadMesh);
   const tip = tipOf(state);
   const tw = worldOf(g, tip.x, tip.y);
@@ -530,7 +614,7 @@ function rebuildThread(state) {
   for (const [k, knot] of rootMeshes) {
     const fed = state.fed.has(k);
     knot.userData.core.material = fed ? MAT.rootFed : MAT.rootKnot;
-    knot.userData.ring.material = fed ? MAT.rootFed : MAT.rootKnot;
+    knot.userData.ring.material = fed ? MAT.rootFed : MAT.rootRing;
   }
 }
 
@@ -551,7 +635,7 @@ function rebuildHighlights(state) {
       new THREE.RingGeometry(0.3, 0.4, 28),
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2;
-    ring.position.set(w.x, w.y + 0.035, w.z);
+    ring.position.set(w.x, w.y + 0.085, w.z);
     ring.userData.pulse = true;
     highlightGroup.add(ring);
     for (let i = 0; i < move.cost; i++) {
@@ -606,11 +690,11 @@ function rebuildStateDressing(state, snapSlug = false) {
           emissive: 0x1e3a44, emissiveIntensity: 0.6,
         }));
       wet.rotation.x = -Math.PI / 2;
-      wet.position.set(w.x, w.y + 0.02, w.z);
+      wet.position.set(w.x, w.y + 0.072, w.z);
       stateGroup.add(wet);
       const pool = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20), MAT.sheen);
       pool.rotation.x = -Math.PI / 2;
-      pool.position.set(w.x, w.y + 0.035, w.z);
+      pool.position.set(w.x, w.y + 0.088, w.z);
       pool.scale.set(1.2, 0.8, 1);
       stateGroup.add(pool);
     }
@@ -916,6 +1000,12 @@ function growDir(dx, dy) {
 
 // ---- menu ------------------------------------------------------------
 function renderMenu() {
+  const nextUp = GROVES.find((gr) => !best[gr.id]) || GROVES[0];
+  const begin = $('begin-btn');
+  begin.innerHTML = '<span>' + (best[nextUp.id] || nextUp.id === 1 && !Object.keys(best).length
+    ? 'Begin the survey' : 'Continue the survey') + ' — Plate ' + nextUp.roman +
+    ': ' + nextUp.name + '</span><kbd>↵</kbd>';
+  begin.onclick = () => { sfx.click(); startGrove(nextUp.id); };
   const list = $('grove-list');
   list.innerHTML = '';
   for (const gr of GROVES) {

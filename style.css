@@ -1,4 +1,4 @@
-/* The Mycelium Atlas v0.4.0 — field-journal atlas plate UI.
+/* The Mycelium Atlas v0.5.0 — field-journal atlas plate UI.
    Cream paper, ink teal-brown, amber, moss. Custom-authored:
    stitched plate borders, spore-print motif, serif display. */
 :root {
@@ -63,11 +63,12 @@ body {
 .plate-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }
 .plate-btn.primary { background: linear-gradient(180deg, #d9a54a, var(--amber)); color: #2c1e05; }
 .plate-btn kbd {
-  font-family: inherit; font-size: 11px; font-style: italic;
-  border: 1px dashed var(--stitch); border-radius: 3px; padding: 0 4px;
-  color: var(--ink-soft);
+  font-family: inherit; font-size: 12.5px; font-weight: 700;
+  border: 1.5px solid var(--ink-soft); border-radius: 4px; padding: 1px 7px;
+  color: var(--ink); background: rgba(255, 250, 232, .75);
+  box-shadow: 0 1.5px 0 var(--ink-soft);
 }
-.plate-btn.primary kbd { color: #5a3d0d; border-color: rgba(90, 61, 13, .5); }
+.plate-btn.primary kbd { color: #4a3008; border-color: rgba(74, 48, 8, .65); box-shadow: 0 1.5px 0 rgba(74, 48, 8, .65); }
 
 /* ---- menu ---- */
 .overlay {
@@ -75,7 +76,14 @@ body {
   justify-content: flex-start; padding: 4vh 4vw; z-index: 10;
 }
 #menu { background: linear-gradient(90deg, rgba(10, 24, 18, .38), transparent 62%); }
-.menu-plate { width: min(520px, 92vw); max-height: 94vh; overflow-y: auto; }
+.menu-plate { width: min(520px, 92vw); max-height: 94vh; overflow-y: auto; animation: plate-in .55s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes plate-in { from { opacity: 0; transform: translateY(26px) scale(.985); } to { opacity: 1; transform: none; } }
+.begin-btn { width: 100%; justify-content: center; font-size: 17px; padding: 12px 16px; margin-bottom: 12px; }
+.title::after {
+  content: ''; display: block; width: 150px; height: 5px; margin: 12px auto 0;
+  background: radial-gradient(circle, var(--amber) 2.2px, transparent 2.6px) 0 50% / 15px 5px repeat-x;
+  opacity: .8;
+}
 .spore-print {
   position: absolute; top: 14px; right: 16px; width: 74px; height: 74px;
   border-radius: 50%; opacity: .5; pointer-events: none;
@@ -106,6 +114,14 @@ body {
 .grove-entry:not(.sealed):hover { background: #fff6da; border-color: var(--ink); transform: translateY(-1px); }
 .grove-entry.sealed { opacity: .52; cursor: default; }
 .grove-entry.sealed .gname { font-style: italic; }
+.grove-entry { animation: entry-in .45s ease-out backwards; }
+.grove-entry:nth-child(2) { animation-delay: .04s; } .grove-entry:nth-child(3) { animation-delay: .08s; }
+.grove-entry:nth-child(4) { animation-delay: .12s; } .grove-entry:nth-child(5) { animation-delay: .16s; }
+.grove-entry:nth-child(6) { animation-delay: .2s; } .grove-entry:nth-child(7) { animation-delay: .24s; }
+.grove-entry:nth-child(8) { animation-delay: .28s; } .grove-entry:nth-child(9) { animation-delay: .32s; }
+.grove-entry:nth-child(10) { animation-delay: .36s; } .grove-entry:nth-child(11) { animation-delay: .4s; }
+.grove-entry:nth-child(12) { animation-delay: .44s; }
+@keyframes entry-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 #menu-chips, #rule-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip {
   font-size: 12px; letter-spacing: .06em; padding: 3px 9px;
@@ -149,11 +165,12 @@ body {
   box-shadow: 0 12px 34px rgba(4, 14, 10, .5), inset 0 0 0 4px rgba(243, 234, 210, .9),
     inset 0 0 0 5.5px var(--stitch);
   padding: 16px 20px 14px;
+  animation: plate-in .5s cubic-bezier(.2, 1.4, .4, 1);
 }
 .journal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 #grove-name { font-size: 25px; line-height: 1.08; }
 #spore-box { text-align: right; flex-shrink: 0; }
-#spore-count { display: block; font-size: 32px; font-weight: 700; color: var(--amber-deep); line-height: 1; }
+#spore-count { display: block; font-size: 38px; font-weight: 700; color: var(--amber-deep); line-height: 1; }
 #spore-count.low { color: #a33b22; }
 #spore-sub { font-size: 11.5px; font-style: italic; color: var(--ink-soft); }
 #grove-sub { font-style: italic; color: var(--ink-soft); font-size: 13.5px; margin: 2px 0 10px; }
