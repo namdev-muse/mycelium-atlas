@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.2.0 — smoke tests for the pure sim.
+// The Mycelium Atlas v0.3.0 — smoke tests for the pure sim.
 import {
   VERSION, GROVES, SEALED_GROVES, SYSTEMS, parseGrove, createState,
   grow, denial, legalMoves, tipOf, tileAt, tileCost, rankFor, solve,
@@ -11,10 +11,10 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.2.0', VERSION === '0.2.0', VERSION);
-check('6 groves shipped', GROVES.length === 6);
-check('6 groves sealed', SEALED_GROVES.length === 6);
-check('depth systems sealed at M2',
+check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('12 groves shipped', GROVES.length === 12);
+check('no groves sealed at M3', SEALED_GROVES.length === 0);
+check('depth systems sealed at M3',
   SYSTEMS.rot === false && SYSTEMS.rain === false && SYSTEMS.slugs === false);
 
 for (const gr of GROVES) {
@@ -119,6 +119,15 @@ check('dry tile cost 2, wet row cost 1',
   check('rot stain is inert moss cost 1, named in event',
     ev.ok && ev.cost === 1 && ev.seed === 'rot' && st.spores === g.budget - 2);
   check('seed tiles cost 1', seedOf(GROVES[4]).every((t) => tileCost(t) === 1));
+  // M3 plates carry their signs: VII rot, VIII rain, IX slug,
+  // X–XII all three signs together.
+  const signsOf = (gr) => { const s = new Set(); for (const t of parseGrove(gr).tiles) {
+    if (t.rotStain) s.add('rot'); if (t.rainSheen) s.add('rain'); if (t.slugTrail) s.add('slug'); } return s; };
+  check('grove VII carries rot stains', signsOf(GROVES[6]).has('rot'));
+  check('grove VIII carries rain sheen', signsOf(GROVES[7]).has('rain'));
+  check('grove IX carries slug trails', signsOf(GROVES[8]).has('slug'));
+  for (const i of [9, 10, 11])
+    check(`grove ${GROVES[i].roman} carries all three signs`, signsOf(GROVES[i]).size === 3);
 }
 
 console.log(`smoke: ${passed} passed, ${failed} failed`);

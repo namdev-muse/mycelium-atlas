@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.2.0 — headless render check.
+// The Mycelium Atlas v0.3.0 — headless render check.
 // Captures menu / grove I / mid-growth / win / fail / portrait /
 // wide and asserts version, menu, chips, settings, no page errors.
 import path from 'node:path';
@@ -11,12 +11,15 @@ const { page } = game;
 try {
   await game.goto('');
   const version = await page.evaluate(() => window.__atlas.version);
-  check('hook version 0.2.0', version === '0.2.0', version);
+  check('hook version 0.3.0', version === '0.3.0', version);
   check('menu mode at boot', await page.evaluate(() => window.__atlas.mode()) === 'menu');
   const menuText = await page.evaluate(() => document.getElementById('menu').innerText);
   check('menu title', menuText.includes('Mycelium'));
   check('menu lists grove I open', menuText.includes('The First Thread'));
-  check('menu lists sealed groves', menuText.includes('sealed'));
+  check('menu lists grove XII open', menuText.includes('The Whole Atlas'));
+  check('menu has 12 open grove entries, none sealed', await page.evaluate(() =>
+    document.querySelectorAll('#grove-list .grove-entry').length === 12 &&
+    !document.querySelector('#grove-list .grove-entry.sealed')));
   check('menu lists grove VI open', menuText.includes('Sporeprint Hollow'));
   check('menu sealed chips', menuText.includes('Rot') && menuText.includes('Rain') && menuText.includes('Slugs'));
   const settings = await page.evaluate(() => window.__atlas.settings());
@@ -108,6 +111,23 @@ try {
   state = await page.evaluate(() => window.__atlas.state());
   check('deep link level=6 par 19', state.grove === 6 && state.par === 19, JSON.stringify(state));
   await game.shot(path.join(shots, 'grove6.png'));
+
+  // M3 groves: full atlas; VII rot margin, IX census, XII climax.
+  await page.evaluate(() => window.__atlas.start(7));
+  await page.waitForTimeout(450);
+  state = await page.evaluate(() => window.__atlas.state());
+  check('grove VII par 16', state.grove === 7 && state.par === 16, JSON.stringify(state));
+  await game.shot(path.join(shots, 'grove7.png'));
+  await page.evaluate(() => window.__atlas.start(9));
+  await page.waitForTimeout(450);
+  state = await page.evaluate(() => window.__atlas.state());
+  check('grove IX par 20', state.grove === 9 && state.par === 20, JSON.stringify(state));
+  await game.shot(path.join(shots, 'grove9.png'));
+  await game.goto('?level=12');
+  state = await page.evaluate(() => window.__atlas.state());
+  check('deep link level=12 par 23 four roots',
+    state.grove === 12 && state.par === 23 && state.roots === 4, JSON.stringify(state));
+  await game.shot(path.join(shots, 'grove12.png'));
 
   // Portrait + wide sweeps.
   await page.setViewportSize({ width: 760, height: 1100 });
