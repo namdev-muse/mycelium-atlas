@@ -89,3 +89,27 @@ in-world; every firing is named in the readout.
   growths in XI, changes par in IX (the graze is a tool as well
   as a threat) and is load-bearing in XII. Random growth
   0/0/2/0/0/0 of 300 on VII–XII; greedy fails all six.
+
+## v0.5.0 — M5 PEAK graphics + menu pass (2026-12-30)
+
+The atlas plate gets its showpiece pass. The camera moves in
+so the grove fills the frame beside the journal; a dusk sky
+dome (deep teal to amber horizon) backs the birch ring; warm
+key light, teal rim and higher exposure replace the flat
+shade. The surround is a wood now — fern tufts, mushroom
+clusters, stones and leaf litter between plinth and trunks —
+and every tile carries a stepped inset plate in one of three
+moss tones, so the terraces read as authored ground.
+
+- Ochre goes pale cracked straw so the saturated amber of
+  nutrient caps owns its note; root knots get bark rings and
+  fingers around a bigger amber core; rocks wear moss caps;
+  the mother colony and nutrient clusters sit on amber glow
+  discs; the thread gains hyphal node beads on every tile.
+- Menu: a primary "Begin / Continue the survey" plate button
+  naming the next unranked grove, staggered plate entries,
+  spore-dot title rule, plate entrance motion. Keyboard
+  glyphs in buttons are solid and legible at last.
+- No sim changes: pars, budgets and systems untouched; bot
+  certification identical. Scorecard and live playtest are
+  recorded in the sprint milestone log.
