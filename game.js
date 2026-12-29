@@ -811,7 +811,7 @@ document.addEventListener('keydown', (ev) => {
   if (mode === 'menu') return;
   if (k === 'Escape') { toMenu(); return; }
   if (k === 'p' || k === 'P') { togglePause(); return; }
-  if ((k === 'R' && ev.shiftKey) || k === 'Backspace') {
+  if (((k === 'R' || k === 'r') && ev.shiftKey) || k === 'Backspace') {
     ev.preventDefault();
     if (current) startGrove(current.grove.id);
     return;
