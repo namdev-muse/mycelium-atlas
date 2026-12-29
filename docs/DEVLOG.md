@@ -63,3 +63,29 @@ themselves stay sealed until their season (M4).
   exist inside every purse (slack 2 spores each).
 - Menu now lists twelve open plates; sealed-system chips read
   "sealed, for now" and sign readouts no longer promise a grove.
+
+## v0.4.0 — M4 depth systems unsealed (2026-12-30)
+
+The signs wake. Rot binds in VII (blocks, spreads toward the
+tip every 5th growth), rain in VIII (every 4th growth a shower
+wets the driest row — its ochre costs 1), slugs in IX (every
+4th growth the grazer severs the oldest thread beside it, all
+beyond withers, tip retreats; otherwise it slides toward the
+thread). X combines rot+rain, XI rain+slugs, XII all three.
+Journal chips name each owner and count down to its firing;
+spread rot, the wet row and the moving slug are all drawn
+in-world; every firing is named in the readout.
+
+- The M3 maps could not survive binding rules — rot sealed
+  corner roots and the hunting slug killed XI/XII outright —
+  so VII, VIII, X, XI and XII were redesigned solver-in-loop
+  (interior roots, dry-bank rows, margin stains) and re-parred:
+  VII 14, VIII 18, IX 19, X 17, XI 18, XII 23.
+- Solver extended to the full deterministic state, simulated
+  through grow() itself; pars recorded in physics.js and
+  re-certified by tests so the browser never solves at load.
+- Ablation evidence: rot costs purse in VII and a growth in
+  X/XII; rain saves purse in VIII/X/XI/XII; the slug adds
+  growths in XI, changes par in IX (the graze is a tool as well
+  as a threat) and is load-bearing in XII. Random growth
+  0/0/2/0/0/0 of 300 on VII–XII; greedy fails all six.
