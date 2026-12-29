@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.3.0 — headless render check.
+// The Mycelium Atlas v0.4.0 — headless render check.
 // Captures menu / grove I / mid-growth / win / fail / portrait /
 // wide and asserts version, menu, chips, settings, no page errors.
 import path from 'node:path';
@@ -11,7 +11,7 @@ const { page } = game;
 try {
   await game.goto('');
   const version = await page.evaluate(() => window.__atlas.version);
-  check('hook version 0.3.0', version === '0.3.0', version);
+  check('hook version 0.4.0', version === '0.4.0', version);
   check('menu mode at boot', await page.evaluate(() => window.__atlas.mode()) === 'menu');
   const menuText = await page.evaluate(() => document.getElementById('menu').innerText);
   check('menu title', menuText.includes('Mycelium'));
@@ -21,7 +21,7 @@ try {
     document.querySelectorAll('#grove-list .grove-entry').length === 12 &&
     !document.querySelector('#grove-list .grove-entry.sealed')));
   check('menu lists grove VI open', menuText.includes('Sporeprint Hollow'));
-  check('menu sealed chips', menuText.includes('Rot') && menuText.includes('Rain') && menuText.includes('Slugs'));
+  check('menu wake chips', menuText.includes('Rot wakes') && menuText.includes('Rain wakes') && menuText.includes('Slug wakes'));
   const settings = await page.evaluate(() => window.__atlas.settings());
   check('settings present', typeof settings.shake === 'boolean' &&
     typeof settings.flash === 'boolean' && typeof settings.volume === 'number',
@@ -112,21 +112,57 @@ try {
   check('deep link level=6 par 19', state.grove === 6 && state.par === 19, JSON.stringify(state));
   await game.shot(path.join(shots, 'grove6.png'));
 
-  // M3 groves: full atlas; VII rot margin, IX census, XII climax.
+  // M4 binding systems: VII rot spreads, VIII rain wets,
+  // IX slug grazes, XII all three. Solver openings drive each.
   await page.evaluate(() => window.__atlas.start(7));
   await page.waitForTimeout(450);
   state = await page.evaluate(() => window.__atlas.state());
-  check('grove VII par 16', state.grove === 7 && state.par === 16, JSON.stringify(state));
+  check('grove VII par 14 rot binding',
+    state.par === 14 && state.systems.includes('rot') && state.rot.length === 2,
+    JSON.stringify(state));
+  check('VII rot countdown chip owned', await page.evaluate(() =>
+    document.getElementById('rule-chips').textContent.includes('Rot spreads in 5')));
   await game.shot(path.join(shots, 'grove7.png'));
+  for (const [x, y] of [[1, 2], [2, 2], [3, 2], [3, 1], [3, 0]]) {
+    await page.evaluate(([gx, gy]) => window.__atlas.growTo(gx, gy), [x, y]);
+    await page.waitForTimeout(200);
+  }
+  state = await page.evaluate(() => window.__atlas.state());
+  check('VII rot spread after 5th growth', state.rot.length > 2, JSON.stringify(state.rot));
+  check('VII rot spread readout named', await page.evaluate(() =>
+    document.getElementById('readout').textContent.includes('Rot spreads')));
+  await game.shot(path.join(shots, 'grove7-rot.png'));
+
+  await page.evaluate(() => window.__atlas.start(8));
+  await page.waitForTimeout(450);
+  state = await page.evaluate(() => window.__atlas.state());
+  check('grove VIII par 18 rain binding',
+    state.par === 18 && state.systems.includes('rain'), JSON.stringify(state));
+  for (const [x, y] of [[1, 3], [0, 3], [0, 2], [0, 1]]) {
+    await page.evaluate(([gx, gy]) => window.__atlas.growTo(gx, gy), [x, y]);
+    await page.waitForTimeout(200);
+  }
+  state = await page.evaluate(() => window.__atlas.state());
+  check('VIII shower wet a row after 4th growth', state.wetRow >= 0, JSON.stringify(state));
+  check('VIII rain readout named', await page.evaluate(() =>
+    document.getElementById('readout').textContent.includes('Rain:')));
+  await game.shot(path.join(shots, 'grove8-rain.png'));
+
   await page.evaluate(() => window.__atlas.start(9));
   await page.waitForTimeout(450);
   state = await page.evaluate(() => window.__atlas.state());
-  check('grove IX par 20', state.grove === 9 && state.par === 20, JSON.stringify(state));
+  check('grove IX par 19 slug on start',
+    state.par === 19 && state.slug && state.slug.x === 3 && state.slug.y === 0,
+    JSON.stringify(state));
+  check('IX slug countdown chip owned', await page.evaluate(() =>
+    document.getElementById('rule-chips').textContent.includes('Slug grazes in 4')));
   await game.shot(path.join(shots, 'grove9.png'));
+
   await game.goto('?level=12');
   state = await page.evaluate(() => window.__atlas.state());
-  check('deep link level=12 par 23 four roots',
-    state.grove === 12 && state.par === 23 && state.roots === 4, JSON.stringify(state));
+  check('deep link level=12 par 23 four roots all systems',
+    state.grove === 12 && state.par === 23 && state.roots === 4 &&
+    state.systems.length === 3, JSON.stringify(state));
   await game.shot(path.join(shots, 'grove12.png'));
 
   // Portrait + wide sweeps.

@@ -1,7 +1,8 @@
-// The Mycelium Atlas v0.3.0 — smoke tests for the pure sim.
+// The Mycelium Atlas v0.4.0 — smoke tests for the pure sim.
 import {
-  VERSION, GROVES, SEALED_GROVES, SYSTEMS, parseGrove, createState,
-  grow, denial, legalMoves, tipOf, tileAt, tileCost, rankFor, solve,
+  VERSION, GROVES, SEALED_GROVES, SYSTEMS, GROVE_SYSTEMS, GROVE_PARS,
+  parseGrove, createState, grow, denial, legalMoves, tipOf, tileAt,
+  tileCost, rankFor, solve, countdowns, slugSlideTarget,
   rotSpreadTargets, driestRow, slugGrazeTarget, connectedThread, key,
 } from '../physics.js';
 
@@ -11,11 +12,17 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('version 0.4.0', VERSION === '0.4.0', VERSION);
 check('12 groves shipped', GROVES.length === 12);
-check('no groves sealed at M3', SEALED_GROVES.length === 0);
-check('depth systems sealed at M3',
-  SYSTEMS.rot === false && SYSTEMS.rain === false && SYSTEMS.slugs === false);
+check('no groves sealed', SEALED_GROVES.length === 0);
+check('depth systems unsealed at M4',
+  SYSTEMS.rot === true && SYSTEMS.rain === true && SYSTEMS.slugs === true);
+check('systems bind VII rot / VIII rain / IX slugs / X-XII combined',
+  JSON.stringify(GROVE_SYSTEMS) === JSON.stringify({
+    7: ['rot'], 8: ['rain'], 9: ['slugs'], 10: ['rot', 'rain'],
+    11: ['rain', 'slugs'], 12: ['rot', 'rain', 'slugs'] }));
+check('groves I-VI signs inert', GROVES.slice(0, 6)
+  .every((gr) => parseGrove(gr).systems.length === 0));
 
 for (const gr of GROVES) {
   const g = parseGrove(gr);
@@ -26,6 +33,9 @@ for (const gr of GROVES) {
   check(`grove ${gr.roman} has roots`, g.roots.length >= 2);
   const sol = solve(g);
   check(`grove ${gr.roman} solver-certified`, !!sol);
+  check(`grove ${gr.roman} recorded par matches solver`,
+    sol && sol.par === GROVE_PARS[gr.id] && g.par === sol.par,
+    sol && (sol.par + ' vs ' + GROVE_PARS[gr.id]));
   if (sol) {
     check(`grove ${gr.roman} par inside budget`, sol.spent <= g.budget,
       'spent ' + sol.spent + ' budget ' + g.budget);
@@ -119,15 +129,122 @@ check('dry tile cost 2, wet row cost 1',
   check('rot stain is inert moss cost 1, named in event',
     ev.ok && ev.cost === 1 && ev.seed === 'rot' && st.spores === g.budget - 2);
   check('seed tiles cost 1', seedOf(GROVES[4]).every((t) => tileCost(t) === 1));
-  // M3 plates carry their signs: VII rot, VIII rain, IX slug,
-  // X–XII all three signs together.
+  // Binding plates carry their signs: VII rot, VIII rain,
+  // IX slug, X rot+rain, XI rain+slug, XII all three.
   const signsOf = (gr) => { const s = new Set(); for (const t of parseGrove(gr).tiles) {
     if (t.rotStain) s.add('rot'); if (t.rainSheen) s.add('rain'); if (t.slugTrail) s.add('slug'); } return s; };
   check('grove VII carries rot stains', signsOf(GROVES[6]).has('rot'));
   check('grove VIII carries rain sheen', signsOf(GROVES[7]).has('rain'));
   check('grove IX carries slug trails', signsOf(GROVES[8]).has('slug'));
-  for (const i of [9, 10, 11])
-    check(`grove ${GROVES[i].roman} carries all three signs`, signsOf(GROVES[i]).size === 3);
+  check('grove X carries rot+rain signs',
+    signsOf(GROVES[9]).has('rot') && signsOf(GROVES[9]).has('rain'));
+  check('grove XI carries rain+slug signs',
+    signsOf(GROVES[10]).has('rain') && signsOf(GROVES[10]).has('slug'));
+  check('grove XII carries all three signs', signsOf(GROVES[11]).size === 3);
+}
+
+// Binding systems (M4): cadence, denials, solver-line events.
+{
+  // Rot VII: stains block from the first growth; spread on 5/10.
+  const g = parseGrove(GROVES[6]);
+  const st = createState(g);
+  check('VII rot starts on the two stains', st.rot.size === 2);
+  st.trail.push({ x: 0, y: 1 }); // tip beside the stain
+  check('rot tile denied by name', /Rot has taken/.test(denial(st, 0, 0) || ''));
+  check('rot countdown owned', countdowns(createState(g)).rot === 5);
+  const sol = solve(g);
+  const st2 = createState(g);
+  const rotEvents = [];
+  for (const p of sol.path.slice(1)) {
+    const e = grow(st2, p.x, p.y, sol.par);
+    for (const s of e.systems) if (s.type === 'rot') rotEvents.push(s);
+  }
+  check('VII rot spreads on 5th and 10th growth',
+    rotEvents.length === 2 && rotEvents.every((s) => s.tiles.length >= 1));
+  check('VII solver line still wins rank S under rot',
+    st2.status === 'won' && st2.rank === 'S');
+}
+{
+  // Rain VIII: shower every 4th growth wets the driest row;
+  // dry ochre there costs 1 while wet.
+  const g = parseGrove(GROVES[7]);
+  const sol = solve(g);
+  const st = createState(g);
+  const rainEvents = [];
+  let wetCostSeen = false;
+  for (const p of sol.path.slice(1)) {
+    const e = grow(st, p.x, p.y, sol.par);
+    if (e.wet) wetCostSeen = true;
+    for (const s of e.systems) if (s.type === 'rain') rainEvents.push(s);
+  }
+  check('VIII rain fires every 4th growth', rainEvents.length === 4);
+  check('VIII shower wets a row', rainEvents.every((s) => s.wetRow >= 0));
+  check('VIII solver line grows through wet ochre at cost 1', wetCostSeen);
+  check('VIII solver line wins rank S under rain',
+    st.status === 'won' && st.rank === 'S');
+  const st2 = createState(g);
+  st2.wetRow = 1;
+  check('wet-row dry tile costs 1 in legal moves',
+    legalMoves(st2).every((m) => m.cost === tileCost(m.tile, 1)));
+}
+{
+  // Slugs IX: graze severs oldest adjacent thread, withering
+  // beyond; solver line is grazed and still wins at par.
+  const g = parseGrove(GROVES[8]);
+  const sol = solve(g);
+  const st = createState(g);
+  check('IX slug on its marked start', st.slug.x === 3 && st.slug.y === 0);
+  const slugEvents = [];
+  for (const p of sol.path.slice(1)) {
+    const e = grow(st, p.x, p.y, sol.par);
+    for (const s of e.systems) if (s.type === 'slug') slugEvents.push(s);
+  }
+  check('IX slug acts every 4th growth', slugEvents.length === 4);
+  check('IX slug grazes and withers thread',
+    slugEvents.some((s) => s.action === 'graze' && s.withered.length >= 1));
+  check('IX solver line wins rank S under the slug',
+    st.status === 'won' && st.rank === 'S');
+  // Unit graze: oldest adjacent severed, tip retreats, fed roots
+  // stay fed, nutrient refunds are not paid twice.
+  const u = createState(g);
+  u.trail = [{ ...g.start }, { x: 3, y: 4 }, { x: 4, y: 4 }, { x: 5, y: 4 }];
+  u.slug = { x: 3, y: 3 };
+  u.steps = 3;
+  u.fed.add(key(5, 4));
+  const ev = grow(u, 6, 4); // 4th growth: slug grazes (3,4)
+  const graze = ev.systems.find((s) => s.type === 'slug');
+  check('graze severs oldest adjacent thread',
+    graze && graze.action === 'graze' && graze.severed.x === 3 && graze.severed.y === 4);
+  check('withered thread empties and tip retreats to colony',
+    u.trail.length === 1 && tipOf(u).x === g.start.x);
+  check('fed roots stay fed after withering', u.fed.size === 1);
+  check('slug slides onto severed tile', u.slug.x === 3 && u.slug.y === 4);
+  check('slug tile denied by name',
+    /slug is there/.test(denial(u, 3, 4) || ''));
+  const slide = slugSlideTarget(g, new Set([key(g.start.x, g.start.y)]),
+    new Set(), { x: 3, y: 0 });
+  check('slug slides toward thread when nothing grazeable', !!slide);
+}
+{
+  // Ablation: each binding system changes the certified line.
+  // (Measured M4; one solve per assertion.)
+  const par = (id, opts) => { const s = solve(parseGrove(GROVES[id - 1]), opts); return s ? s.par : null; };
+  check('ablation VII: rot costs purse (14 cannot win, rot-off can)',
+    par(7, { budget: 14 }) !== 14 && par(7, { budget: 14, systems: [] }) === 14);
+  check('ablation VIII: rain saves purse (19 wins only with rain)',
+    par(8, { budget: 19 }) === 18 && par(8, { budget: 19, systems: [] }) !== 18);
+  check('ablation IX: slug changes par (19 with, 20 without)',
+    par(9, { systems: [] }) === 20);
+  check('ablation X: rot adds a growth, rain saves purse',
+    par(10, { systems: ['rain'] }) === 16 &&
+    par(10, { budget: 17, systems: ['rot'] }) !== 17);
+  check('ablation XI: slug adds growths, rain saves purse',
+    par(11, { systems: ['rain'] }) === 16 &&
+    par(11, { systems: ['slugs'] }) !== 18);
+  check('ablation XII: every system load-bearing',
+    par(12, { systems: ['rain', 'slugs'] }) === 22 &&
+    par(12, { systems: ['rot', 'slugs'] }) !== 23 &&
+    par(12, { systems: ['rot', 'rain'] }) !== 23);
 }
 
 console.log(`smoke: ${passed} passed, ${failed} failed`);
