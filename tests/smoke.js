@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.1.0 — smoke tests for the pure sim.
+// The Mycelium Atlas v0.2.0 — smoke tests for the pure sim.
 import {
   VERSION, GROVES, SEALED_GROVES, SYSTEMS, parseGrove, createState,
   grow, denial, legalMoves, tipOf, tileAt, tileCost, rankFor, solve,
@@ -11,10 +11,10 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.1.0', VERSION === '0.1.0', VERSION);
-check('3 groves shipped', GROVES.length === 3);
-check('9 groves sealed', SEALED_GROVES.length === 9);
-check('depth systems sealed at M1',
+check('version 0.2.0', VERSION === '0.2.0', VERSION);
+check('6 groves shipped', GROVES.length === 6);
+check('6 groves sealed', SEALED_GROVES.length === 6);
+check('depth systems sealed at M2',
   SYSTEMS.rot === false && SYSTEMS.rain === false && SYSTEMS.slugs === false);
 
 for (const gr of GROVES) {
@@ -103,6 +103,22 @@ check('dry tile cost 2, wet row cost 1',
     slugGrazeTarget(g, trailArr, { x: 0, y: 1 }) === null);
   const alive = connectedThread(g, new Set([key(0, 0), key(1, 0), key(3, 0), key(4, 0)]));
   check('severed thread withers', alive.size === 2 && alive.has(key(1, 0)) && !alive.has(key(3, 0)));
+}
+
+// Depth seeds (M2): drawn, named, inert — cost 1, event names them.
+{
+  const seedOf = (gr) => parseGrove(gr).tiles.filter(
+    (t) => t.rotStain || t.rainSheen || t.slugTrail);
+  check('grove IV carries rot stains', seedOf(GROVES[3]).every((t) => t.rotStain) && seedOf(GROVES[3]).length >= 2);
+  check('grove V carries rain sheen', seedOf(GROVES[4]).every((t) => t.rainSheen) && seedOf(GROVES[4]).length >= 2);
+  check('grove VI carries slug trails', seedOf(GROVES[5]).every((t) => t.slugTrail) && seedOf(GROVES[5]).length >= 2);
+  const g = parseGrove(GROVES[3]);
+  const st = createState(g);
+  grow(st, 1, 0);
+  const ev = grow(st, 2, 0); // rot stain
+  check('rot stain is inert moss cost 1, named in event',
+    ev.ok && ev.cost === 1 && ev.seed === 'rot' && st.spores === g.budget - 2);
+  check('seed tiles cost 1', seedOf(GROVES[4]).every((t) => tileCost(t) === 1));
 }
 
 console.log(`smoke: ${passed} passed, ${failed} failed`);

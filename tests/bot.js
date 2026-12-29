@@ -1,7 +1,7 @@
-// The Mycelium Atlas v0.1.0 — bot certification.
+// The Mycelium Atlas v0.2.0 — bot certification.
 // Standard: solver line wins at par rank S; random legal-growth
 // bot wins ≤5% from grove II on (teaching grove I may pass
-// often); greedy nearest-root bot fails II and III; no-input
+// often); greedy nearest-root bot fails II onward; no-input
 // fails everywhere.
 import {
   GROVES, parseGrove, createState, grow, legalMoves, solve, key,
