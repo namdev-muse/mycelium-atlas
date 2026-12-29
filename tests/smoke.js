@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.4.0 — smoke tests for the pure sim.
+// The Mycelium Atlas v0.5.0 — smoke tests for the pure sim.
 import {
   VERSION, GROVES, SEALED_GROVES, SYSTEMS, GROVE_SYSTEMS, GROVE_PARS,
   parseGrove, createState, grow, denial, legalMoves, tipOf, tileAt,
@@ -12,7 +12,7 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.4.0', VERSION === '0.4.0', VERSION);
+check('version 0.5.0', VERSION === '0.5.0', VERSION);
 check('12 groves shipped', GROVES.length === 12);
 check('no groves sealed', SEALED_GROVES.length === 0);
 check('depth systems unsealed at M4',
