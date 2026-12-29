@@ -1,0 +1,17 @@
+{
+  "description": "The Mycelium Atlas — a 3D birchwood forest-floor puzzle. Grow the pale thread from the mother colony to every root knot before the spore purse empties.",
+  "devDependencies": { "playwright-core": "^1.49.0" },
+  "license": "MIT",
+  "name": "mycelium-atlas",
+  "private": true,
+  "scripts": {
+    "bot": "node tests/bot.js",
+    "render-check": "node tests/render-check.js",
+    "serve": "python3 -m http.server 8997",
+    "smoke": "node tests/smoke.js",
+    "tail-check": "node tests/tail-check.js",
+    "test": "node tests/smoke.js && node tests/bot.js && node tests/tail-check.js"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

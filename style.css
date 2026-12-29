@@ -1,0 +1,209 @@
+/* The Mycelium Atlas v0.1.0 — field-journal atlas plate UI.
+   Cream paper, ink teal-brown, amber, moss. Custom-authored:
+   stitched plate borders, spore-print motif, serif display. */
+:root {
+  --paper: #f3ead2;
+  --paper-deep: #e7d9b4;
+  --ink: #22392f;
+  --ink-soft: #4a5d50;
+  --amber: #c98a2d;
+  --amber-deep: #9c671c;
+  --moss: #5d7a4a;
+  --ochre: #b98a3e;
+  --stitch: rgba(74, 93, 80, .55);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  color: var(--ink);
+  background: #14261f;
+}
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hidden { display: none !important; }
+#floaters { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.floater {
+  position: absolute; transform: translate(-50%, -50%);
+  font-style: italic; font-size: 20px; color: #ffe9b8;
+  text-shadow: 0 1px 6px rgba(10, 25, 18, .9);
+  animation: float-up 1.4s ease-out forwards; white-space: nowrap;
+}
+@keyframes float-up {
+  from { opacity: 0; margin-top: 10px; }
+  18% { opacity: 1; }
+  to { opacity: 0; margin-top: -46px; }
+}
+
+/* ---- shared plate ---- */
+.plate {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 18% 8%, rgba(201, 138, 45, .16), transparent 55%),
+    linear-gradient(160deg, var(--paper) 0%, var(--paper-deep) 100%);
+  border: 2px solid var(--ink);
+  border-radius: 6px 14px 6px 14px;
+  box-shadow: 0 18px 50px rgba(4, 14, 10, .55), inset 0 0 0 5px var(--paper),
+    inset 0 0 0 6.5px var(--stitch);
+  padding: 26px 30px;
+}
+.plate-kicker {
+  font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--amber-deep); text-align: center;
+}
+.plate-btn {
+  font-family: inherit; font-size: 15px; color: var(--ink);
+  background: linear-gradient(180deg, #fbf4dd, #ecdcb2);
+  border: 1.5px solid var(--ink); border-radius: 4px 10px 4px 10px;
+  padding: 8px 14px; cursor: pointer;
+  box-shadow: 0 2px 0 var(--ink);
+  display: inline-flex; align-items: center; gap: 8px;
+  transition: transform .08s ease, box-shadow .08s ease, background .15s ease;
+}
+.plate-btn:hover { background: linear-gradient(180deg, #fff8e2, #f3e3b4); transform: translateY(-1px); box-shadow: 0 3px 0 var(--ink); }
+.plate-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }
+.plate-btn.primary { background: linear-gradient(180deg, #d9a54a, var(--amber)); color: #2c1e05; }
+.plate-btn kbd {
+  font-family: inherit; font-size: 11px; font-style: italic;
+  border: 1px dashed var(--stitch); border-radius: 3px; padding: 0 4px;
+  color: var(--ink-soft);
+}
+.plate-btn.primary kbd { color: #5a3d0d; border-color: rgba(90, 61, 13, .5); }
+
+/* ---- menu ---- */
+.overlay {
+  position: fixed; inset: 0; display: flex; align-items: center;
+  justify-content: flex-start; padding: 4vh 4vw; z-index: 10;
+}
+#menu { background: linear-gradient(90deg, rgba(10, 24, 18, .38), transparent 62%); }
+.menu-plate { width: min(520px, 92vw); max-height: 94vh; overflow-y: auto; }
+.spore-print {
+  position: absolute; top: 14px; right: 16px; width: 74px; height: 74px;
+  border-radius: 50%; opacity: .5; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg,
+    rgba(156, 103, 28, .55) 0deg 2deg, transparent 2deg 7deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 12%, #000 30%, transparent 72%);
+          mask-image: radial-gradient(circle, transparent 12%, #000 30%, transparent 72%);
+}
+.title {
+  font-size: clamp(40px, 6vw, 58px); line-height: 1.02; text-align: center;
+  font-weight: 700; letter-spacing: .01em; margin: 8px 0 10px;
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 250, 230, .8);
+}
+.tagline { font-style: italic; text-align: center; color: var(--ink-soft); font-size: 15.5px; line-height: 1.45; margin-bottom: 16px; }
+#grove-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.grove-entry {
+  font-family: inherit; text-align: left; cursor: pointer;
+  background: rgba(255, 250, 232, .55);
+  border: 1.5px solid var(--stitch); border-radius: 4px 10px 4px 10px;
+  padding: 8px 12px; color: var(--ink);
+  display: flex; align-items: baseline; gap: 9px;
+  transition: background .15s ease, transform .08s ease, border-color .15s ease;
+}
+.grove-entry .roman { font-size: 17px; font-weight: 700; color: var(--amber-deep); min-width: 30px; }
+.grove-entry .gname { font-size: 14.5px; line-height: 1.15; }
+.grove-entry .best { margin-left: auto; font-style: italic; color: var(--moss); font-size: 13px; }
+.grove-entry:not(.sealed):hover { background: #fff6da; border-color: var(--ink); transform: translateY(-1px); }
+.grove-entry.sealed { opacity: .52; cursor: default; }
+.grove-entry.sealed .gname { font-style: italic; }
+#menu-chips, #rule-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  font-size: 12px; letter-spacing: .06em; padding: 3px 9px;
+  border: 1px dashed var(--stitch); border-radius: 20px; color: var(--ink-soft);
+  background: rgba(255, 250, 232, .4);
+}
+.chip.sealed { font-style: italic; }
+#howto { margin-top: 14px; font-size: 14.5px; line-height: 1.5; color: var(--ink-soft); }
+#howto summary { cursor: pointer; color: var(--ink); font-size: 15px; }
+#howto p { margin-top: 6px; }
+#settings {
+  margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--stitch);
+  display: flex; gap: 18px; flex-wrap: wrap; align-items: center; font-size: 14px;
+}
+#settings label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+#settings input[type="checkbox"] { accent-color: var(--moss); width: 16px; height: 16px; }
+#settings input[type="range"] { accent-color: var(--amber); width: 110px; }
+.colophon { margin-top: 12px; text-align: center; font-style: italic; font-size: 12.5px; color: var(--ink-soft); }
+
+/* ---- HUD journal ---- */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+#journal {
+  position: absolute; top: 18px; left: 18px; width: min(360px, 88vw);
+  pointer-events: auto;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(201, 138, 45, .15), transparent 55%),
+    linear-gradient(160deg, rgba(243, 234, 210, .96), rgba(231, 217, 180, .96));
+  border: 2px solid var(--ink); border-radius: 6px 14px 6px 14px;
+  box-shadow: 0 12px 34px rgba(4, 14, 10, .5), inset 0 0 0 4px rgba(243, 234, 210, .9),
+    inset 0 0 0 5.5px var(--stitch);
+  padding: 16px 20px 14px;
+}
+.journal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+#grove-name { font-size: 25px; line-height: 1.08; }
+#spore-box { text-align: right; flex-shrink: 0; }
+#spore-count { display: block; font-size: 32px; font-weight: 700; color: var(--amber-deep); line-height: 1; }
+#spore-count.low { color: #a33b22; }
+#spore-sub { font-size: 11.5px; font-style: italic; color: var(--ink-soft); }
+#grove-sub { font-style: italic; color: var(--ink-soft); font-size: 13.5px; margin: 2px 0 10px; }
+#root-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin-bottom: 8px; }
+#root-pips { display: inline-flex; gap: 5px; }
+.root-pip {
+  width: 15px; height: 15px; border-radius: 50%;
+  border: 1.5px solid var(--amber-deep);
+  background: radial-gradient(circle at 40% 35%, #fff3cf, #d9a54a 70%);
+  opacity: .35;
+}
+.root-pip.fed { opacity: 1; box-shadow: 0 0 8px rgba(217, 165, 74, .9); }
+#step-note { margin-left: auto; font-style: italic; color: var(--ink-soft); }
+#hint { font-size: 14px; line-height: 1.42; color: var(--ink); margin-bottom: 9px; }
+#legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 9px; }
+#legend .sw {
+  display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+  border: 1px solid var(--ink); vertical-align: -1px; margin-right: 4px;
+}
+#legend .sw.moss { background: #6d8a52; }
+#legend .sw.dry { background: #c49a4e; }
+#legend .sw.nutrient { background: radial-gradient(circle at 50% 40%, #f0c268, #9c671c); }
+#legend .sw.root { background: radial-gradient(circle at 50% 45%, #ffe9b8, #c98a2d); border-radius: 50%; }
+#rule-chips { margin-bottom: 9px; }
+#readout {
+  font-style: italic; font-size: 14.5px; min-height: 20px;
+  border-top: 1px dashed var(--stitch); padding-top: 8px;
+}
+#readout.denied { color: #a33b22; }
+#controls {
+  position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 9px; pointer-events: auto;
+}
+#banner {
+  position: absolute; top: 16%; left: 50%; transform: translateX(-50%);
+  font-size: clamp(26px, 4vw, 42px); font-style: italic; color: #ffe9b8;
+  text-shadow: 0 2px 14px rgba(6, 18, 12, .95); pointer-events: none;
+  animation: banner-in .45s ease-out;
+}
+@keyframes banner-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ---- end card ---- */
+#endcard { justify-content: center; background: rgba(8, 20, 15, .34); z-index: 11; }
+.end-plate { width: min(440px, 92vw); text-align: center; }
+#end-title { font-size: 34px; margin: 6px 0 4px; }
+#rank-seal {
+  width: 92px; height: 92px; margin: 12px auto; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: repeating-conic-gradient(from 0deg, rgba(156, 103, 28, .35) 0deg 2deg, transparent 2deg 8deg),
+    radial-gradient(circle, #f7ecd0 55%, #e7d9b4);
+  border: 2px solid var(--amber-deep);
+  box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6.5px var(--stitch);
+}
+#rank-letter { font-size: 46px; font-weight: 700; color: var(--amber-deep); }
+#rank-seal.failed { border-color: var(--ink-soft); filter: grayscale(.7); }
+#end-body { font-size: 15.5px; line-height: 1.5; color: var(--ink-soft); font-style: italic; margin-bottom: 18px; }
+.end-actions { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  .overlay { justify-content: center; padding: 2vh 3vw; }
+  #journal { width: min(320px, 92vw); padding: 12px 16px 10px; }
+  #grove-name { font-size: 20px; }
+  #hint { display: none; }
+  .plate-btn kbd { display: none; }
+}

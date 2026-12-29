@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Mycelium Atlas</title>
+<meta name="description" content="A 3D birchwood forest-floor puzzle. Grow the pale thread from the mother colony to every root knot before the spore purse empties — dry ochre costs double, amber nutrient gives back.">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="floaters" aria-hidden="true"></div>
+
+<div id="hud" class="hidden">
+  <section id="journal" aria-label="Field journal">
+    <div class="journal-head">
+      <h1 id="grove-name">The First Thread</h1>
+      <div id="spore-box" aria-label="Spores remaining">
+        <span id="spore-count">9</span>
+        <span id="spore-sub">spores · par 6</span>
+      </div>
+    </div>
+    <p id="grove-sub">Birch shade, early dusk · Grove I</p>
+    <div id="root-row" aria-label="Root knots fed">
+      <span id="root-pips"></span>
+      <span id="root-note">roots fed 0 / 2</span>
+      <span id="step-note">growths 0</span>
+    </div>
+    <p id="hint"></p>
+    <div id="legend" aria-label="Tile legend">
+      <span><i class="sw moss"></i>moss · 1 spore</span>
+      <span><i class="sw dry"></i>dry ochre · 2</span>
+      <span><i class="sw nutrient"></i>amber · +1 back</span>
+      <span><i class="sw root"></i>root knot</span>
+    </div>
+    <div id="rule-chips"></div>
+    <p id="readout" role="status">The tip glows. Grow, surveyor.</p>
+  </section>
+
+  <div id="banner" class="hidden" role="status"></div>
+
+  <nav id="controls" aria-label="Survey controls">
+    <button id="restart-btn" class="plate-btn" title="Survey anew (Shift+R)"><span>Anew</span><kbd>⇧R</kbd></button>
+    <button id="pause-btn" class="plate-btn" title="Pause (P)"><span>Pause</span><kbd>P</kbd></button>
+    <button id="mute-btn" class="plate-btn" title="Sound (M)"><span>Sound</span><kbd>M</kbd></button>
+    <button id="menu-btn" class="plate-btn" title="Atlas plates (Esc)"><span>Atlas</span><kbd>Esc</kbd></button>
+  </nav>
+</div>
+
+<div id="endcard" class="overlay hidden">
+  <section class="plate end-plate">
+    <p class="plate-kicker" id="end-kicker">Grove I · surveyed</p>
+    <h2 id="end-title">Every root fed</h2>
+    <div id="rank-seal" aria-hidden="true"><span id="rank-letter">S</span></div>
+    <p id="end-body"></p>
+    <div class="end-actions">
+      <button id="end-next" class="plate-btn primary"><span>Next grove</span><kbd>↵</kbd></button>
+      <button id="end-replay" class="plate-btn"><span>Grow again</span><kbd>⇧R</kbd></button>
+      <button id="end-menu" class="plate-btn"><span>Atlas</span><kbd>Esc</kbd></button>
+    </div>
+  </section>
+</div>
+
+<div id="menu" class="overlay">
+  <section class="plate menu-plate">
+    <div class="spore-print" aria-hidden="true"></div>
+    <p class="plate-kicker">A field survey of the birchwood floor</p>
+    <h1 class="title">The Mycelium<br>Atlas</h1>
+    <p class="tagline">Grow the pale thread from the mother colony to every
+      root knot before the spore purse empties. Dry ochre costs double;
+      amber nutrient gives one back — the shortest route is rarely the cheapest.</p>
+    <div id="grove-list" aria-label="Groves"></div>
+    <div id="menu-chips"></div>
+    <details id="howto">
+      <summary>How to survey</summary>
+      <p>Click a lit tile beside the glowing tip, or grow with the
+        <strong>arrow keys / WASD</strong>. The thread persists and can never
+        cross itself, stone, or the grove edge — refusals are named and free.
+        Moss costs 1 spore, dry ochre 2, amber nutrient refunds 1.
+        Rank <strong>S</strong> at par growths, <strong>A</strong> within two,
+        <strong>B</strong> inside the purse. <strong>Shift+R</strong> surveys
+        anew, <strong>P</strong> pauses, <strong>M</strong> mutes,
+        <strong>Esc</strong> returns to the atlas.</p>
+    </details>
+    <div id="settings" aria-label="Settings">
+      <label><input type="checkbox" id="set-shake"> Screen shake</label>
+      <label><input type="checkbox" id="set-flash"> Flashing &amp; bursts</label>
+      <label class="vol">Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
+    </div>
+    <p class="colophon">Plates I–III surveyed · IV–XII await the season · v0.1.0</p>
+  </section>
+</div>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>
