@@ -45,3 +45,21 @@ spikes before the systems wake (8×5, par 19).
   growth 14/300 (IV), 0/300 (V), 0/300 (VI); greedy
   nearest-root boxes itself in on all three; rank-A lines exist
   inside every purse.
+
+## v0.3.0 — M3 full atlas, groves VII–XII (2026-12-30)
+
+All twelve plates surveyed. Sawtooth continues: VII Where the
+Rot Wakes (par 16) rests, VIII Rain on the Survey (19) and IX
+The Slug Census (20) rise, X Rot and Rain (16) rests short and
+unforgiving, XI The Grazed Margin (22) climbs, XII The Whole
+Atlas (23, four knots) closes the book. Every new grove carries
+its sign — rot stains VII, rain sheen VIII, slug trails IX, all
+three together X–XII — drawn and named, still inert: the systems
+themselves stay sealed until their season (M4).
+
+- Bot certification: solver at par rank S on VII–XII; random
+  growth 2/3/2/3/1/5 of 300; greedy nearest-root boxes itself in
+  on all six (fed 2/3, 1/3, 2/3, 1/3, 1/3, 2/4); rank-A lines
+  exist inside every purse (slack 2 spores each).
+- Menu now lists twelve open plates; sealed-system chips read
+  "sealed, for now" and sign readouts no longer promise a grove.
