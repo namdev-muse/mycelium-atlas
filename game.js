@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.1.0 — 3D birchwood forest-floor puzzle.
+// The Mycelium Atlas v0.2.0 — 3D birchwood forest-floor puzzle.
 // Grow the pale thread from the mother colony to every root knot
 // before the spore purse empties. Sim lives in physics.js; this
 // file is scene, input, juice and the field-journal UI.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, GROVES, SEALED_GROVES, SYSTEMS, parseGrove, createState,
   grow, denial, legalMoves, tipOf, tileAt, tileCost, solve, key,
-} from './physics.js?v=0.1.0';
+} from './physics.js?v=0.2.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -171,6 +171,13 @@ const MAT = {
   rootKnot: new THREE.MeshStandardMaterial({ color: 0xd98f36, roughness: 0.4, emissive: 0xa86a14, emissiveIntensity: 1.0 }),
   rootFed: new THREE.MeshStandardMaterial({ color: 0xffe9b8, roughness: 0.35, emissive: 0xe8b45a, emissiveIntensity: 1.5 }),
   tip: new THREE.MeshStandardMaterial({ color: 0xfff3cf, roughness: 0.3, emissive: 0xffc46b, emissiveIntensity: 1.9 }),
+  // Depth seeds (M2): signs of the sealed systems, inert for now.
+  rotStain: new THREE.MeshStandardMaterial({ color: 0x3d2b33, roughness: 1 }),
+  rotStainPale: new THREE.MeshStandardMaterial({ color: 0x5a3d42, roughness: 1 }),
+  sheen: new THREE.MeshStandardMaterial({ color: 0x9fc4c8, roughness: 0.12, metalness: 0.25, emissive: 0x2c4a52, emissiveIntensity: 0.5 }),
+  slugTrail: new THREE.MeshStandardMaterial({ color: 0xd8dcc8, roughness: 0.25, metalness: 0.35, emissive: 0x55583f, emissiveIntensity: 0.35 }),
+  slugBody: new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.55 }),
+  slugBelly: new THREE.MeshStandardMaterial({ color: 0xc9a877, roughness: 0.7 }),
 };
 
 // ---- backdrop: birchwood -------------------------------------------
@@ -289,6 +296,80 @@ function fern(scale, rnd) {
   return grp;
 }
 
+// Depth-seed dressing: rot stain, rain sheen, slug trail. Inert
+// until VII–IX unseal their systems; drawn and named now so the
+// signs are learned before they bite.
+function rotStainDress(rnd) {
+  const grp = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.16 + rnd() * 0.17, 18),
+      i % 2 ? MAT.rotStainPale : MAT.rotStain);
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.set((rnd() - 0.5) * 0.44, 0.012 + i * 0.007, (rnd() - 0.5) * 0.44);
+    disc.scale.y = 0.72 + rnd() * 0.4;
+    grp.add(disc);
+  }
+  for (let i = 0; i < 3; i++) {
+    const cap = mushroom(0.32 + rnd() * 0.2, MAT.rotStain, rnd);
+    cap.position.set((rnd() - 0.5) * 0.55, 0, (rnd() - 0.5) * 0.55);
+    grp.add(cap);
+  }
+  return grp;
+}
+function rainSheenDress(rnd) {
+  const grp = new THREE.Group();
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24), MAT.sheen);
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.y = 0.015;
+  pool.scale.set(1.15, 0.78, 1);
+  grp.add(pool);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.014, 6, 28), MAT.sheen);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.02;
+  rim.scale.set(1.15, 0.78, 1);
+  grp.add(rim);
+  for (let i = 0; i < 6; i++) {
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.028 + rnd() * 0.02, 8, 6), MAT.sheen);
+    drop.position.set((rnd() - 0.5) * 0.7, 0.03, (rnd() - 0.5) * 0.7);
+    grp.add(drop);
+  }
+  return grp;
+}
+function slugTrailDress(rnd) {
+  const grp = new THREE.Group();
+  // Silver ribbon winding across the tile.
+  for (let i = 0; i < 8; i++) {
+    const t = i / 7;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 6), MAT.slugTrail);
+    bead.scale.set(1.25, 0.22, 0.8);
+    bead.position.set(-0.38 + t * 0.76, 0.018, Math.sin(t * 4.4) * 0.17);
+    grp.add(bead);
+  }
+  // The slug itself, small and watching from the trail's end.
+  const slug = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), MAT.slugBody);
+  body.scale.set(1.7, 0.62, 0.85);
+  body.position.y = 0.09;
+  body.castShadow = true;
+  const mantle = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), MAT.slugBelly);
+  mantle.scale.set(1.2, 0.7, 0.9);
+  mantle.position.set(0.02, 0.16, 0);
+  slug.add(body, mantle);
+  for (const side of [-1, 1]) {
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.17, 6), MAT.slugBelly);
+    stalk.position.set(0.24, 0.2, side * 0.05);
+    stalk.rotation.z = -0.5;
+    stalk.rotation.x = side * 0.35;
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), MAT.rotStain);
+    eye.position.set(0.29, 0.29, side * 0.08);
+    slug.add(stalk, eye);
+  }
+  slug.position.set(0.3, 0, 0.3);
+  slug.rotation.y = -0.7 + rnd() * 0.4;
+  grp.add(slug);
+  return grp;
+}
+
 function buildGrove(g) {
   if (groveGroup) { scene.remove(groveGroup); disposeGroup(groveGroup); }
   groveGroup = new THREE.Group();
@@ -363,6 +444,11 @@ function buildGrove(g) {
       const m3 = mushroom(0.45, MAT.capAmber, rnd); m3.position.set(-0.24, 0, 0.2); cluster.add(m3);
       cluster.position.set(wx, top, wz);
       groveGroup.add(cluster);
+    } else if (tile.rotStain || tile.rainSheen || tile.slugTrail) {
+      const dress = tile.rotStain ? rotStainDress(rnd)
+        : tile.rainSheen ? rainSheenDress(rnd) : slugTrailDress(rnd);
+      dress.position.set(wx, top, wz);
+      groveGroup.add(dress);
     } else if (!tile.dry && rnd() < 0.34) {
       // Quiet dressing on plain moss: fern tuft or a small cap,
       // kept to the tile corner so the thread reads cleanly.
@@ -640,6 +726,12 @@ function tryGrow(x, y) {
     sfx.refund();
     floater(w.clone().add(new THREE.Vector3(0, 0.7, 0)), '+1 spore');
     readout('Amber nutrient — a spore returns to the purse.');
+  } else if (event.seed) {
+    readout(event.seed === 'rot'
+      ? 'A dark rot stain — quiet, for now. Grove VII wakes it.'
+      : event.seed === 'rain'
+        ? 'Rain sheen on the moss — a shower passed here. Grove VIII brings more.'
+        : 'A slug\'s silver trail — it only watches, for now. Grove IX is its census.');
   } else if (event.dry) {
     floater(w.clone().add(new THREE.Vector3(0, 0.7, 0)), '−2 spores');
     readout('Dry ochre, dear ground. The purse holds ' + state.spores + '.');
@@ -701,6 +793,9 @@ canvas.addEventListener('pointermove', (ev) => {
     readout(tile.root ? 'A root knot — grow here to feed it (' + cost + ' spore).'
       : tile.nutrient ? 'Amber nutrient — costs 1, refunds 1.'
       : tile.dry ? 'Dry ochre — 2 spores to grow here.'
+      : tile.rotStain ? 'A rot stain — inert moss, 1 spore. It wakes at grove VII.'
+      : tile.rainSheen ? 'Rain sheen — wet moss, 1 spore. Showers come at grove VIII.'
+      : tile.slugTrail ? 'A slug trail — silvered moss, 1 spore. Slugs graze from grove IX.'
       : 'Moss — 1 spore to grow here.');
   }
 });

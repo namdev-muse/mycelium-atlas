@@ -1,4 +1,4 @@
-/* The Mycelium Atlas v0.1.0 — field-journal atlas plate UI.
+/* The Mycelium Atlas v0.2.0 — field-journal atlas plate UI.
    Cream paper, ink teal-brown, amber, moss. Custom-authored:
    stitched plate borders, spore-print motif, serif display. */
 :root {
@@ -164,6 +164,7 @@ body {
 #legend .sw.moss { background: #6d8a52; }
 #legend .sw.dry { background: #c49a4e; }
 #legend .sw.nutrient { background: radial-gradient(circle at 50% 40%, #f0c268, #9c671c); }
+#legend .sw.sign { background: linear-gradient(135deg, #3d2b33 0 38%, #9fc4c8 38% 68%, #d8dcc8 68%); }
 #legend .sw.root { background: radial-gradient(circle at 50% 45%, #ffe9b8, #c98a2d); border-radius: 50%; }
 #rule-chips { margin-bottom: 9px; }
 #readout {

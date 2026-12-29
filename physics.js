@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.1.0 — pure deterministic sim.
+// The Mycelium Atlas v0.2.0 — pure deterministic sim.
 // No DOM, no randomness: the grove, the thread, spore costs,
 // denials and ranks are all decided here so tests can certify
 // every grove with an exact solver.
@@ -12,7 +12,7 @@
 // route is not always the cheapest. Par is the solver-optimal
 // number of growths; rank S at par, A at par+2, B inside budget.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 // Depth systems, seeded at M1 and sealed until M4 (groves VII+).
 // The pure helpers below are bound and smoke-tested now; the
@@ -27,7 +27,10 @@ export const DIRS = Object.freeze([
 ]);
 
 // Grove maps: S mother colony, R root knot, # rock, d dry ochre
-// (cost 2), n nutrient (refund 1), . moss (cost 1).
+// (cost 2), n nutrient (refund 1), . moss (cost 1). Depth seeds
+// (M2, still sealed — inert moss, cost 1, drawn and named so the
+// player learns the signs before VII–IX): r rot stain, w rain
+// sheen, g slug trail.
 export const GROVES = [
   {
     id: 1, roman: 'I', name: 'The First Thread', sub: 'Birch shade, early dusk',
@@ -62,12 +65,44 @@ export const GROVES = [
       'R...#..R',
     ],
   },
+  {
+    id: 4, roman: 'IV', name: 'Under the Fallen Birch', sub: 'Rot stains on the bark',
+    budget: 13,
+    hint: 'Dark rot stains mark the fallen birch — inert, for now. One root lies south, one north-east; order is everything.',
+    map: [
+      'S.r#..R',
+      '.#.#.#.',
+      '..r.d#.',
+      'R.dn.r.',
+    ],
+  },
+  {
+    id: 5, roman: 'V', name: 'The Fern Hollow', sub: 'Where the rain pools',
+    budget: 20,
+    hint: 'Rain sheen pools in the hollow — wet moss, still one spore. Showers proper come at grove VIII; here, mind the order of the knots.',
+    map: [
+      '..Rwd...',
+      'S....wR.',
+      'dwdn.#.n',
+      '#...#d##',
+      'Rd#..w..',
+    ],
+  },
+  {
+    id: 6, roman: 'VI', name: 'Sporeprint Hollow', sub: 'Silver trails, watching slugs',
+    budget: 23,
+    hint: 'Silver slug trails cross the sporeprint — the slugs only watch, for now. Three knots, one long purse: spend it like a surveyor.',
+    map: [
+      'S.g...##',
+      '...dd#R.',
+      'd..#g...',
+      '.nd#.n.g',
+      '.R.g#Rd.',
+    ],
+  },
 ];
 
 export const SEALED_GROVES = [
-  { id: 4, roman: 'IV', name: 'Under the Fallen Birch' },
-  { id: 5, roman: 'V', name: 'The Fern Hollow' },
-  { id: 6, roman: 'VI', name: 'Sporeprint Hollow' },
   { id: 7, roman: 'VII', name: 'Where the Rot Wakes' },
   { id: 8, roman: 'VIII', name: 'Rain on the Survey' },
   { id: 9, roman: 'IX', name: 'The Slug Census' },
@@ -90,6 +125,9 @@ export function parseGrove(grove) {
         rock: ch === '#',
         dry: ch === 'd',
         nutrient: ch === 'n',
+        rotStain: ch === 'r',
+        rainSheen: ch === 'w',
+        slugTrail: ch === 'g',
         root: ch === 'R',
         start: ch === 'S',
       };
@@ -183,6 +221,7 @@ export function grow(state, x, y, par = Infinity) {
   const event = {
     ok: true, x, y, cost, refund: 0, fedRoot: false,
     dry: tile.dry, nutrient: tile.nutrient,
+    seed: tile.rotStain ? 'rot' : tile.rainSheen ? 'rain' : tile.slugTrail ? 'slug' : null,
   };
   if (tile.nutrient && !state.claimed.has(key(x, y))) {
     state.claimed.add(key(x, y));

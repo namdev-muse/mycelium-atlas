@@ -6,7 +6,7 @@
 <title>The Mycelium Atlas</title>
 <meta name="description" content="A 3D birchwood forest-floor puzzle. Grow the pale thread from the mother colony to every root knot before the spore purse empties — dry ochre costs double, amber nutrient gives back.">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.1.0">
+<link rel="stylesheet" href="style.css?v=0.2.0">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>
@@ -36,6 +36,7 @@
       <span><i class="sw dry"></i>dry ochre · 2</span>
       <span><i class="sw nutrient"></i>amber · +1 back</span>
       <span><i class="sw root"></i>root knot</span>
+      <span><i class="sw sign"></i>signs · 1 (rot / rain / slug)</span>
     </div>
     <div id="rule-chips"></div>
     <p id="readout" role="status">The tip glows. Grow, surveyor.</p>
@@ -91,10 +92,10 @@
       <label><input type="checkbox" id="set-flash"> Flashing &amp; bursts</label>
       <label class="vol">Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
     </div>
-    <p class="colophon">Plates I–III surveyed · IV–XII await the season · v0.1.0</p>
+    <p class="colophon">Plates I–VI surveyed · VII–XII await the season · v0.2.0</p>
   </section>
 </div>
 
-<script type="module" src="game.js?v=0.1.0"></script>
+<script type="module" src="game.js?v=0.2.0"></script>
 </body>
 </html>

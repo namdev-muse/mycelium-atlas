@@ -5,7 +5,7 @@ Grow the pale thread from the mother colony to every glowing
 root knot before the spore purse empties.
 
 **Play:** https://namdev-muse.github.io/mycelium-atlas/
-*(v0.1.0 — groves I–III surveyed. Run locally with
+*(v0.2.0 — groves I–VI surveyed. Run locally with
 `npm run serve` and open http://localhost:8997/.)*
 
 ![The atlas plate menu](docs/screenshots/menu.png)
@@ -36,7 +36,10 @@ never suggests a route.
 | I | The First Thread | Learn to grow; feed both knots |
 | II | Ochre and Amber | Dry ground is dear, amber gives back |
 | III | The Long Survey | Three knots, one purse — plan the route |
-| IV–XII | *Sealed* | Await the season (rot, rain and slugs wake at VII–IX) |
+| IV | Under the Fallen Birch | A rest beat; dark rot stains, still inert |
+| V | The Fern Hollow | Rain sheen pools; order of the knots |
+| VI | Sporeprint Hollow | Silver slug trails; the slugs only watch |
+| VII–XII | *Sealed* | Await the season (rot, rain and slugs wake at VII–IX) |
 
 ## Tech
 
@@ -44,8 +47,10 @@ Vanilla Three.js (0.160.0 via unpkg import map), no build step,
 static files. The sim (`physics.js`) is pure and deterministic —
 no DOM, no randomness — so every grove is certified by an exact
 A\* solver over tip + trail state, and bot-tested: random growth
-wins ≤5% from grove II on, greedy nearest-root fails II and III,
-the solver line wins at par.
+wins ≤5% from grove II on, greedy nearest-root fails II onward,
+the solver line wins at par. Groves IV–VI carry the depth signs
+— rot stains, rain sheen, slug trails — drawn and named while
+their systems stay sealed until VII–IX.
 
 ```sh
 npm test          # smoke + bot certification + tail check
