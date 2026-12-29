@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.2.0 — pure deterministic sim.
+// The Mycelium Atlas v0.3.0 — pure deterministic sim.
 // No DOM, no randomness: the grove, the thread, spore costs,
 // denials and ranks are all decided here so tests can certify
 // every grove with an exact solver.
@@ -12,9 +12,9 @@
 // route is not always the cheapest. Par is the solver-optimal
 // number of growths; rank S at par, A at par+2, B inside budget.
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
-// Depth systems, seeded at M1 and sealed until M4 (groves VII+).
+// Depth systems, seeded at M1 and sealed until M4 unseals them.
 // The pure helpers below are bound and smoke-tested now; the
 // flags stay false so M1 groves play the core verb only.
 export const SYSTEMS = Object.freeze({ rot: false, rain: false, slugs: false });
@@ -100,16 +100,83 @@ export const GROVES = [
       '.R.g#Rd.',
     ],
   },
+  {
+    id: 7, roman: 'VII', name: 'Where the Rot Wakes', sub: 'Stains at the margin',
+    budget: 20,
+    hint: 'Rot stains ring the margin — quiet this season. Take the eastern knots first; the western knot is the way home.',
+    map: [
+      '.....d.r',
+      'rn..#.R.',
+      '#....S..',
+      'R.#..#Rd',
+      'rd.#n.#d',
+    ],
+  },
+  {
+    id: 8, roman: 'VIII', name: 'Rain on the Survey', sub: 'Ochre under cloud',
+    budget: 21,
+    hint: 'A bank of dry ochre waits under the cloud. Amber first, then climb — the purse cannot pay for ochre twice.',
+    map: [
+      'Rn.w...#',
+      'dnw..d.d',
+      'w...#.R.',
+      '.#..R##.',
+      '.S...##.',
+    ],
+  },
+  {
+    id: 9, roman: 'IX', name: 'The Slug Census', sub: 'Silver on every path',
+    budget: 25,
+    hint: 'Silver trails cross every path — the census only counts, for now. Three knots, and the far corner last.',
+    map: [
+      'g..g#...',
+      '#.....#d',
+      '..d#..dR',
+      '.#.R..#g',
+      'R#S..#.g',
+    ],
+  },
+  {
+    id: 10, roman: 'X', name: 'Rot and Rain', sub: 'Two signs, one purse',
+    budget: 18,
+    hint: 'Rot stain and rain sheen share this plate — both quiet. A short survey, but the order is unforgiving.',
+    map: [
+      'wg....R.',
+      '.r.#Rn.#',
+      '..dd###.',
+      '#..#R..S',
+      'w....nr#',
+    ],
+  },
+  {
+    id: 11, roman: 'XI', name: 'The Grazed Margin', sub: 'Where the trails converge',
+    budget: 26,
+    hint: 'Every sign converges on the margin. The long way round is the only way — spend nothing twice.',
+    map: [
+      '#.R#d.R.',
+      '#.#.d#.r',
+      '#....g..',
+      'nS#....R',
+      'g...n#.w',
+    ],
+  },
+  {
+    id: 12, roman: 'XII', name: 'The Whole Atlas', sub: 'Four knots, every sign',
+    budget: 25,
+    hint: 'Four knots, every sign on one plate. Survey the whole atlas in your head before the first growth.',
+    map: [
+      'R..#d..R',
+      'r#dn#.#w',
+      '..S.....',
+      'r#.#dn#.',
+      'R...#ggR',
+    ],
+  },
 ];
 
-export const SEALED_GROVES = [
-  { id: 7, roman: 'VII', name: 'Where the Rot Wakes' },
-  { id: 8, roman: 'VIII', name: 'Rain on the Survey' },
-  { id: 9, roman: 'IX', name: 'The Slug Census' },
-  { id: 10, roman: 'X', name: 'Rot and Rain' },
-  { id: 11, roman: 'XI', name: 'The Grazed Margin' },
-  { id: 12, roman: 'XII', name: 'The Whole Atlas' },
-];
+// All twelve plates are surveyed at M3; the depth systems
+// themselves stay sealed until M4 unseals them.
+export const SEALED_GROVES = [];
 
 export function parseGrove(grove) {
   const rows = grove.map.length;

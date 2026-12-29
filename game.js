@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.2.0 — 3D birchwood forest-floor puzzle.
+// The Mycelium Atlas v0.3.0 — 3D birchwood forest-floor puzzle.
 // Grow the pale thread from the mother colony to every root knot
 // before the spore purse empties. Sim lives in physics.js; this
 // file is scene, input, juice and the field-journal UI.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, GROVES, SEALED_GROVES, SYSTEMS, parseGrove, createState,
   grow, denial, legalMoves, tipOf, tileAt, tileCost, solve, key,
-} from './physics.js?v=0.2.0';
+} from './physics.js?v=0.3.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -297,7 +297,7 @@ function fern(scale, rnd) {
 }
 
 // Depth-seed dressing: rot stain, rain sheen, slug trail. Inert
-// until VII–IX unseal their systems; drawn and named now so the
+// until M4 unseals their systems; drawn and named now so the
 // signs are learned before they bite.
 function rotStainDress(rnd) {
   const grp = new THREE.Group();
@@ -581,9 +581,9 @@ const pars = new Map();
 for (const gr of GROVES) pars.set(gr.id, solve(parseGrove(gr)).par);
 
 const CHIP_TEXT = {
-  rot: 'Rot · sealed until grove VII',
-  rain: 'Rain · sealed until grove VIII',
-  slugs: 'Slugs · sealed until grove IX',
+  rot: 'Rot · sealed, for now',
+  rain: 'Rain · sealed, for now',
+  slugs: 'Slugs · sealed, for now',
 };
 function renderChips(el) {
   el.innerHTML = '';
@@ -728,10 +728,10 @@ function tryGrow(x, y) {
     readout('Amber nutrient — a spore returns to the purse.');
   } else if (event.seed) {
     readout(event.seed === 'rot'
-      ? 'A dark rot stain — quiet, for now. Grove VII wakes it.'
+      ? 'A dark rot stain — quiet, for now. The season has not woken it.'
       : event.seed === 'rain'
-        ? 'Rain sheen on the moss — a shower passed here. Grove VIII brings more.'
-        : 'A slug\'s silver trail — it only watches, for now. Grove IX is its census.');
+        ? 'Rain sheen on the moss — a shower passed here, and may again.'
+        : 'A slug\'s silver trail — it only watches, for now.');
   } else if (event.dry) {
     floater(w.clone().add(new THREE.Vector3(0, 0.7, 0)), '−2 spores');
     readout('Dry ochre, dear ground. The purse holds ' + state.spores + '.');
@@ -793,9 +793,9 @@ canvas.addEventListener('pointermove', (ev) => {
     readout(tile.root ? 'A root knot — grow here to feed it (' + cost + ' spore).'
       : tile.nutrient ? 'Amber nutrient — costs 1, refunds 1.'
       : tile.dry ? 'Dry ochre — 2 spores to grow here.'
-      : tile.rotStain ? 'A rot stain — inert moss, 1 spore. It wakes at grove VII.'
-      : tile.rainSheen ? 'Rain sheen — wet moss, 1 spore. Showers come at grove VIII.'
-      : tile.slugTrail ? 'A slug trail — silvered moss, 1 spore. Slugs graze from grove IX.'
+      : tile.rotStain ? 'A rot stain — inert moss, 1 spore. Quiet, for now.'
+      : tile.rainSheen ? 'Rain sheen — wet moss, 1 spore. A shower passed here.'
+      : tile.slugTrail ? 'A slug trail — silvered moss, 1 spore. It only watches.'
       : 'Moss — 1 spore to grow here.');
   }
 });
