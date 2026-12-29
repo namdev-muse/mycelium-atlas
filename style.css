@@ -1,4 +1,4 @@
-/* The Mycelium Atlas v0.2.0 — field-journal atlas plate UI.
+/* The Mycelium Atlas v0.4.0 — field-journal atlas plate UI.
    Cream paper, ink teal-brown, amber, moss. Custom-authored:
    stitched plate borders, spore-print motif, serif display. */
 :root {
@@ -113,6 +113,18 @@ body {
   background: rgba(255, 250, 232, .4);
 }
 .chip.sealed { font-style: italic; }
+.chip.quiet { opacity: .62; }
+.chip.active {
+  font-style: normal; font-weight: 700; color: var(--ink);
+  border-style: solid; background: rgba(255, 246, 218, .85);
+}
+.chip.active.rot { border-color: #5a3d42; box-shadow: inset 0 0 0 1px rgba(90, 61, 66, .35); }
+.chip.active.rain { border-color: #3d6a72; box-shadow: inset 0 0 0 1px rgba(61, 106, 114, .35); }
+.chip.active.slugs { border-color: #8a6a4a; box-shadow: inset 0 0 0 1px rgba(138, 106, 74, .4); }
+.grove-entry .gsys {
+  display: block; font-size: 11.5px; font-style: italic;
+  letter-spacing: .05em; color: var(--amber-deep);
+}
 #howto { margin-top: 14px; font-size: 14.5px; line-height: 1.5; color: var(--ink-soft); }
 #howto summary { cursor: pointer; color: var(--ink); font-size: 15px; }
 #howto p { margin-top: 6px; }

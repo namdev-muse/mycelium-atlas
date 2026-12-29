@@ -1,12 +1,12 @@
-// The Mycelium Atlas v0.3.0 — 3D birchwood forest-floor puzzle.
+// The Mycelium Atlas v0.4.0 — 3D birchwood forest-floor puzzle.
 // Grow the pale thread from the mother colony to every root knot
 // before the spore purse empties. Sim lives in physics.js; this
 // file is scene, input, juice and the field-journal UI.
 import * as THREE from 'three';
 import {
   VERSION, GROVES, SEALED_GROVES, SYSTEMS, parseGrove, createState,
-  grow, denial, legalMoves, tipOf, tileAt, tileCost, solve, key,
-} from './physics.js?v=0.3.0';
+  grow, denial, legalMoves, tipOf, tileAt, tileCost, solve, key, countdowns,
+} from './physics.js?v=0.4.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -61,6 +61,9 @@ const sfx = {
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, 'triangle', 0.16, i * 0.13)),
   fail: () => { tone(220, 0.5, 'triangle', 0.14); tone(165, 0.7, 'triangle', 0.12, 0.22); },
   click: () => tone(440, 0.08, 'triangle', 0.07),
+  rain: () => { tone(1175, 0.3, 'sine', 0.06); tone(1568, 0.36, 'sine', 0.05, 0.07); tone(988, 0.4, 'sine', 0.05, 0.14); },
+  rot: () => tone(98, 0.42, 'sawtooth', 0.045),
+  slug: () => tone(196, 0.34, 'sine', 0.09),
 };
 
 // ---- renderer / scene ----------------------------------------------
@@ -257,6 +260,9 @@ let threadMesh = null;
 let tipMesh = null;
 let rootMeshes = new Map();
 let bursts = [];
+let stateGroup = null;   // binding-system dressing, rebuilt per growth
+let slugMesh = null;     // the one grazer in slug groves
+let slugTarget = null;   // world position it slides toward
 
 function tileTop(g, tile) {
   // Terraced: northern rows sit higher; a whisper of per-tile lift.
@@ -335,17 +341,9 @@ function rainSheenDress(rnd) {
   }
   return grp;
 }
-function slugTrailDress(rnd) {
-  const grp = new THREE.Group();
-  // Silver ribbon winding across the tile.
-  for (let i = 0; i < 8; i++) {
-    const t = i / 7;
-    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 6), MAT.slugTrail);
-    bead.scale.set(1.25, 0.22, 0.8);
-    bead.position.set(-0.38 + t * 0.76, 0.018, Math.sin(t * 4.4) * 0.17);
-    grp.add(bead);
-  }
-  // The slug itself, small and watching from the trail's end.
+// The slug: authored body, mantle, eye stalks. Scale ~1.6 for
+// the binding grazer so it reads as a creature, not dressing.
+function makeSlug(scale, rnd) {
   const slug = new THREE.Group();
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), MAT.slugBody);
   body.scale.set(1.7, 0.62, 0.85);
@@ -355,6 +353,14 @@ function slugTrailDress(rnd) {
   mantle.scale.set(1.2, 0.7, 0.9);
   mantle.position.set(0.02, 0.16, 0);
   slug.add(body, mantle);
+  // Dark saddle bands so the grazer is unmistakable in a still.
+  for (const bx of [-0.14, 0.0]) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.022, 6, 16), MAT.rotStain);
+    band.position.set(bx, 0.1, 0);
+    band.rotation.y = Math.PI / 2;
+    band.scale.set(1, 0.72, 1);
+    slug.add(band);
+  }
   for (const side of [-1, 1]) {
     const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.17, 6), MAT.slugBelly);
     stalk.position.set(0.24, 0.2, side * 0.05);
@@ -364,6 +370,23 @@ function slugTrailDress(rnd) {
     eye.position.set(0.29, 0.29, side * 0.08);
     slug.add(stalk, eye);
   }
+  slug.scale.setScalar(scale);
+  return slug;
+}
+
+function slugTrailDress(rnd, withSlug = true) {
+  const grp = new THREE.Group();
+  // Silver ribbon winding across the tile.
+  for (let i = 0; i < 8; i++) {
+    const t = i / 7;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 6), MAT.slugTrail);
+    bead.scale.set(1.25, 0.22, 0.8);
+    bead.position.set(-0.38 + t * 0.76, 0.018, Math.sin(t * 4.4) * 0.17);
+    grp.add(bead);
+  }
+  if (!withSlug) return grp;
+  // The slug itself, small and watching from the trail's end.
+  const slug = makeSlug(1, rnd);
   slug.position.set(0.3, 0, 0.3);
   slug.rotation.y = -0.7 + rnd() * 0.4;
   grp.add(slug);
@@ -445,8 +468,11 @@ function buildGrove(g) {
       cluster.position.set(wx, top, wz);
       groveGroup.add(cluster);
     } else if (tile.rotStain || tile.rainSheen || tile.slugTrail) {
+      // In a binding slug grove the trails are silver only — the
+      // one real grazer is the moving slugMesh.
       const dress = tile.rotStain ? rotStainDress(rnd)
-        : tile.rainSheen ? rainSheenDress(rnd) : slugTrailDress(rnd);
+        : tile.rainSheen ? rainSheenDress(rnd)
+        : slugTrailDress(rnd, !g.systems.includes('slugs'));
       dress.position.set(wx, top, wz);
       groveGroup.add(dress);
     } else if (!tile.dry && rnd() < 0.34) {
@@ -459,6 +485,10 @@ function buildGrove(g) {
   }
   highlightGroup = new THREE.Group();
   groveGroup.add(highlightGroup);
+  stateGroup = new THREE.Group();
+  groveGroup.add(stateGroup);
+  slugMesh = null;
+  slugTarget = null;
   tipMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), MAT.tip);
   tipMesh.castShadow = true;
   groveGroup.add(tipMesh);
@@ -543,6 +573,68 @@ function rebuildHighlights(state) {
   }
 }
 
+// Binding-system dressing, rebuilt after every growth so the
+// board always shows the settled state: spread rot tiles get the
+// dark stain + caps, the wet row's dry tiles glisten dark, and
+// the slug slides to its tile (animated in the loop).
+function rebuildStateDressing(state, snapSlug = false) {
+  if (!stateGroup) return;
+  while (stateGroup.children.length) {
+    const child = stateGroup.children.pop();
+    stateGroup.remove(child);
+    child.traverse((obj) => { if (obj.geometry) obj.geometry.dispose(); });
+  }
+  const g = state.grove;
+  for (const k of state.rot) {
+    const [x, y] = k.split(',').map(Number);
+    if (tileAt(g, x, y).rotStain) continue; // stain already dressed
+    const dress = rotStainDress(seeded(x * 131 + y * 17 + g.id));
+    const w = worldOf(g, x, y);
+    dress.position.set(w.x, w.y + 0.01, w.z);
+    dress.scale.setScalar(1.25);
+    stateGroup.add(dress);
+  }
+  if (state.wetRow >= 0) {
+    for (const tile of g.tiles) {
+      if (!tile.dry || tile.y !== state.wetRow) continue;
+      if (state.trail.some((t) => t.x === tile.x && t.y === tile.y)) continue;
+      const w = worldOf(g, tile.x, tile.y);
+      const wet = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92),
+        new THREE.MeshStandardMaterial({
+          color: 0x4a5d4a, roughness: 0.15, metalness: 0.2,
+          transparent: true, opacity: 0.55,
+          emissive: 0x1e3a44, emissiveIntensity: 0.6,
+        }));
+      wet.rotation.x = -Math.PI / 2;
+      wet.position.set(w.x, w.y + 0.02, w.z);
+      stateGroup.add(wet);
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20), MAT.sheen);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(w.x, w.y + 0.035, w.z);
+      pool.scale.set(1.2, 0.8, 1);
+      stateGroup.add(pool);
+    }
+  }
+  if (state.slug) {
+    if (!slugMesh) {
+      slugMesh = makeSlug(1.65, seeded(g.id * 31));
+      groveGroup.add(slugMesh);
+      const w = worldOf(g, state.slug.x, state.slug.y);
+      slugMesh.position.set(w.x, w.y + 0.02, w.z);
+    }
+    const w = worldOf(g, state.slug.x, state.slug.y);
+    slugTarget = new THREE.Vector3(w.x, w.y + 0.02, w.z);
+    if (snapSlug) slugMesh.position.copy(slugTarget);
+  } else if (slugMesh) {
+    groveGroup.remove(slugMesh);
+    slugMesh = null;
+    slugTarget = null;
+  }
+}
+
+const ROW_NAMES = ['northernmost', 'second', 'third', 'fourth', 'southernmost'];
+const rowName = (y) => 'the ' + ROW_NAMES[y] + ' row';
+
 function burst(worldPos, color = 0xffd98a, count = 26) {
   if (!settings.flash) return;
   const geo = new THREE.BufferGeometry();
@@ -577,20 +669,36 @@ function floater(worldPos, text) {
 // ---- game state ------------------------------------------------------
 let mode = 'menu'; // menu | playing | paused | ended
 let current = null; // { grove, state, par }
-const pars = new Map();
-for (const gr of GROVES) pars.set(gr.id, solve(parseGrove(gr)).par);
+// Pars are solver-certified and recorded in physics.js; the
+// browser never solves a late grove at load.
 
-const CHIP_TEXT = {
-  rot: 'Rot · sealed, for now',
-  rain: 'Rain · sealed, for now',
-  slugs: 'Slugs · sealed, for now',
-};
-function renderChips(el) {
+// Each system wakes in one grove and binds from there on when
+// the grove lists it. Chips name the owner and the countdown —
+// a readout must be unambiguously owned by its system.
+const WAKES = { rot: 7, rain: 8, slugs: 9 };
+const SYSTEM_LABEL = { rot: 'Rot', rain: 'Rain', slugs: 'Slug' };
+function renderChips(el, grove = null, state = null) {
   el.innerHTML = '';
   for (const name of Object.keys(SYSTEMS)) {
     const chip = document.createElement('span');
-    chip.className = 'chip sealed';
-    chip.textContent = '? ' + CHIP_TEXT[name];
+    if (!grove) {
+      chip.className = 'chip';
+      chip.textContent = SYSTEM_LABEL[name] + ' wakes · grove ' +
+        GROVES[WAKES[name] - 1].roman;
+    } else if (state && state.systems.has(name)) {
+      const n = countdowns(state)[name];
+      chip.className = 'chip active ' + name;
+      chip.textContent = name === 'rot' ? 'Rot spreads in ' + n
+        : name === 'rain'
+          ? 'Rain in ' + n + (state.wetRow >= 0 ? ' · ' + rowName(state.wetRow) + ' wet' : '')
+          : 'Slug grazes in ' + n;
+    } else if (grove.id >= WAKES[name]) {
+      chip.className = 'chip quiet';
+      chip.textContent = SYSTEM_LABEL[name] + ' · quiet in this grove';
+    } else {
+      chip.className = 'chip sealed';
+      chip.textContent = '? ' + SYSTEM_LABEL[name] + ' · sealed, for now';
+    }
     el.appendChild(chip);
   }
 }
@@ -627,20 +735,21 @@ function refreshHud() {
   });
   $('root-note').textContent = 'roots fed ' + state.fed.size + ' / ' + g.roots.length;
   $('step-note').textContent = 'growths ' + state.steps;
+  renderChips($('rule-chips'), g, state);
 }
 
 function startGrove(id) {
   const gr = GROVES.find((x) => x.id === id);
   if (!gr) return false;
   const g = parseGrove(gr);
-  current = { grove: g, state: createState(g), par: pars.get(id) };
+  current = { grove: g, state: createState(g), par: g.par };
   buildGrove(g);
   mode = 'playing';
   $('menu').classList.add('hidden');
   $('endcard').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  renderChips($('rule-chips'));
   rebuildThread(current.state);
+  rebuildStateDressing(current.state, true);
   rebuildHighlights(current.state);
   refreshHud();
   readout('The tip glows beside the mother colony. Grow, surveyor.');
@@ -661,6 +770,7 @@ function toMenu() {
   current = { grove: g, state, par: sol.par };
   buildGrove(g);
   rebuildThread(state);
+  rebuildStateDressing(state, true);
   rebuildHighlights(state);
 }
 
@@ -714,32 +824,86 @@ function tryGrow(x, y) {
   }
   rebuildThread(state);
   rebuildHighlights(state);
+  rebuildStateDressing(state);
   refreshHud();
   const w = worldOf(g, x, y);
   burst(w.clone().add(new THREE.Vector3(0, 0.22, 0)), event.fedRoot ? 0xffe9b8 : 0xd8e8b8, event.fedRoot ? 38 : 16);
   sfx.grow(event.fedRoot);
+  // Narrate the growth and every system that fired, each named
+  // by its owner, in the order they settled.
+  const notes = [];
   if (event.fedRoot) {
     sfx.root();
     floater(w.clone().add(new THREE.Vector3(0, 0.7, 0)), 'root fed ' + state.fed.size + '/' + g.roots.length);
-    readout('A root knot drinks. ' + (g.roots.length - state.fed.size) + ' still hungry.');
+    notes.push('A root knot drinks. ' + (g.roots.length - state.fed.size) + ' still hungry.');
   } else if (event.refund) {
     sfx.refund();
     floater(w.clone().add(new THREE.Vector3(0, 0.7, 0)), '+1 spore');
-    readout('Amber nutrient — a spore returns to the purse.');
-  } else if (event.seed) {
-    readout(event.seed === 'rot'
+    notes.push('Amber nutrient — a spore returns to the purse.');
+  } else if (event.seed && !state.systems.size) {
+    notes.push(event.seed === 'rot'
       ? 'A dark rot stain — quiet, for now. The season has not woken it.'
       : event.seed === 'rain'
         ? 'Rain sheen on the moss — a shower passed here, and may again.'
         : 'A slug\'s silver trail — it only watches, for now.');
+  } else if (event.wet) {
+    floater(w.clone().add(new THREE.Vector3(0, 0.7, 0)), 'wet ochre · 1');
+    notes.push('Rain-wet ochre, cheap while this row is wet. The purse holds ' + state.spores + '.');
   } else if (event.dry) {
     floater(w.clone().add(new THREE.Vector3(0, 0.7, 0)), '−2 spores');
-    readout('Dry ochre, dear ground. The purse holds ' + state.spores + '.');
+    notes.push('Dry ochre, dear ground. The purse holds ' + state.spores + '.');
   } else {
-    readout(state.spores <= 3
+    notes.push(state.spores <= 3
       ? 'The purse is light — ' + state.spores + ' spore' + (state.spores === 1 ? '' : 's') + ' left.'
       : 'The thread lengthens over the moss.');
   }
+  for (const sys of event.systems) {
+    if (sys.type === 'rain') {
+      sfx.rain();
+      if (sys.wetRow >= 0) {
+        banner('Rain — ' + rowName(sys.wetRow) + ' is wet');
+        for (const tile of g.tiles)
+          if (tile.dry && tile.y === sys.wetRow)
+            burst(worldOf(g, tile.x, tile.y).add(new THREE.Vector3(0, 0.55, 0)), 0x9fc4c8, 12);
+        notes.push('Rain: a shower wets ' + rowName(sys.wetRow) +
+          ' — dry ochre there costs 1 until the next shower.');
+      } else {
+        notes.push('Rain: a shower passes, but no dry ochre remains to wet.');
+      }
+    } else if (sys.type === 'rot') {
+      if (sys.tiles.length) {
+        sfx.rot();
+        for (const t of sys.tiles)
+          burst(worldOf(g, t.x, t.y).add(new THREE.Vector3(0, 0.3, 0)), 0x8a5a68, 18);
+        notes.push('Rot spreads to ' + sys.tiles.length + ' new tile' +
+          (sys.tiles.length === 1 ? '' : 's') + ' — dark ground the thread cannot enter.');
+      } else {
+        notes.push('Rot stirs, but finds no new ground.');
+      }
+    } else if (sys.type === 'slug') {
+      sfx.slug();
+      if (sys.action === 'graze') {
+        const sw = worldOf(g, sys.severed.x, sys.severed.y);
+        burst(sw.clone().add(new THREE.Vector3(0, 0.35, 0)), 0xc9a877, 30);
+        floater(sw.clone().add(new THREE.Vector3(0, 0.8, 0)), 'severed');
+        for (const t of sys.withered)
+          burst(worldOf(g, t.x, t.y).add(new THREE.Vector3(0, 0.25, 0)), 0xa8a890, 10);
+        notes.push('The slug grazes: it severs the old thread' +
+          (sys.withered.length
+            ? ' and ' + sys.withered.length + ' tile' + (sys.withered.length === 1 ? '' : 's') +
+              ' beyond wither' + (sys.withered.length === 1 ? 's' : '') + ' away. The tip retreats.'
+            : '. The tip retreats.'));
+        if (settings.shake) camShake = Math.max(camShake, 0.1);
+      } else if (sys.action === 'slide') {
+        notes.push('The slug slides toward the thread, hunting the old growth.');
+      } else {
+        notes.push('The slug waits, penned in by stone and rot.');
+      }
+    }
+  }
+  if (event.rotWarning && state.status === 'growing')
+    notes.push('Rot creeps beside the tip — it spreads again in ' + countdowns(state).rot + '.');
+  readout(notes.join(' '));
   if (state.status !== 'growing') endGrove(event);
   return event;
 }
@@ -757,8 +921,11 @@ function renderMenu() {
   for (const gr of GROVES) {
     const btn = document.createElement('button');
     btn.className = 'grove-entry';
+    const sys = (parseGrove(gr).systems || [])
+      .map((s) => SYSTEM_LABEL[s].toLowerCase()).join(' · ');
     btn.innerHTML = '<span class="roman">' + gr.roman + '</span>' +
-      '<span class="gname">' + gr.name + '</span>' +
+      '<span class="gname">' + gr.name +
+      (sys ? '<span class="gsys">' + sys + '</span>' : '') + '</span>' +
       (best[gr.id] ? '<span class="best">rank ' + best[gr.id] + '</span>' : '');
     btn.addEventListener('click', () => { sfx.click(); startGrove(gr.id); });
     list.appendChild(btn);
@@ -789,13 +956,21 @@ canvas.addEventListener('pointermove', (ev) => {
   const tile = pickTile(ev);
   canvas.style.cursor = tile && !denial(current.state, tile.x, tile.y) ? 'pointer' : 'default';
   if (tile && !denial(current.state, tile.x, tile.y)) {
-    const cost = tileCost(tile);
+    const st = current.state;
+    const cost = tileCost(tile, st.wetRow);
     readout(tile.root ? 'A root knot — grow here to feed it (' + cost + ' spore).'
       : tile.nutrient ? 'Amber nutrient — costs 1, refunds 1.'
+      : tile.dry && tile.y === st.wetRow
+        ? 'Rain-wet ochre — 1 spore while this row is wet.'
       : tile.dry ? 'Dry ochre — 2 spores to grow here.'
-      : tile.rotStain ? 'A rot stain — inert moss, 1 spore. Quiet, for now.'
-      : tile.rainSheen ? 'Rain sheen — wet moss, 1 spore. A shower passed here.'
-      : tile.slugTrail ? 'A slug trail — silvered moss, 1 spore. It only watches.'
+      : tile.rotStain && !st.systems.has('rot')
+        ? 'A rot stain — inert moss, 1 spore. Quiet, for now.'
+      : tile.rainSheen ? st.systems.has('rain')
+        ? 'Rain sheen — showers wet the driest row every 4th growth.'
+        : 'Rain sheen — wet moss, 1 spore. A shower passed here.'
+      : tile.slugTrail ? st.systems.has('slugs')
+        ? 'A slug trail — the grazer severs old thread every 4th growth.'
+        : 'A slug trail — silvered moss, 1 spore. It only watches.'
       : 'Moss — 1 spore to grow here.');
   }
 });
@@ -913,6 +1088,14 @@ function animate() {
       }
     }
   }
+  // The slug glides toward its tile, head first.
+  if (slugMesh && slugTarget) {
+    const delta = slugTarget.clone().sub(slugMesh.position);
+    if (delta.lengthSq() > 0.0004) {
+      slugMesh.position.add(delta.multiplyScalar(Math.min(1, dt * 3.2)));
+      slugMesh.rotation.y = Math.atan2(-delta.z, delta.x);
+    }
+  }
   // Fireflies drift.
   for (let i = 0; i < FLIES; i++) {
     const f = flySeed[i];
@@ -968,6 +1151,11 @@ window.__atlas = {
     rank: current.state.rank,
     tip: { ...tipOf(current.state) },
     trail: current.state.trail.map((t) => ({ ...t })),
+    systems: [...current.state.systems],
+    rot: [...current.state.rot],
+    wetRow: current.state.wetRow,
+    slug: current.state.slug ? { ...current.state.slug } : null,
+    countdowns: countdowns(current.state),
   } : null,
   legal: () => current ? legalMoves(current.state).map((m) => ({ x: m.x, y: m.y, cost: m.cost })) : [],
   start: (id) => startGrove(id),

@@ -5,7 +5,7 @@ Grow the pale thread from the mother colony to every glowing
 root knot before the spore purse empties.
 
 **Play:** https://namdev-muse.github.io/mycelium-atlas/
-*(v0.3.0 — all twelve groves surveyed. Run locally with
+*(v0.4.0 — rot, rain and slugs awake from grove VII. Run locally with
 `npm run serve` and open http://localhost:8997/.)*
 
 ![The atlas plate menu](docs/screenshots/menu.png)
@@ -27,6 +27,14 @@ root knot before the spore purse empties.
 Only legal tiles are lit, with their cost in pips — the atlas
 never suggests a route.
 
+From grove VII the signs wake. **Rot** (VII) blocks the thread
+and spreads toward the tip every 5th growth. **Rain** (VIII)
+wets the driest row every 4th growth — dry ochre there costs 1
+until the next shower. The **slug** (IX) grazes every 4th
+growth, severing the oldest thread beside it; all beyond
+withers away and can be regrown. Groves X–XII combine them.
+The journal chips count down to each firing.
+
 ![Growing the thread](docs/screenshots/mid.png)
 
 ## Groves
@@ -39,23 +47,24 @@ never suggests a route.
 | IV | Under the Fallen Birch | A rest beat; dark rot stains, still inert |
 | V | The Fern Hollow | Rain sheen pools; order of the knots |
 | VI | Sporeprint Hollow | Silver slug trails; the slugs only watch |
-| VII | Where the Rot Wakes | Stains at the margin; eastern knots first |
-| VIII | Rain on the Survey | An ochre bank under cloud; amber first |
-| IX | The Slug Census | Silver on every path; the far corner last |
-| X | Rot and Rain | Two signs, one purse; a short, unforgiving order |
-| XI | The Grazed Margin | Every sign converges; the long way round |
-| XII | The Whole Atlas | Four knots, every sign on one plate |
+| VII | Where the Rot Wakes | Rot blocks and spreads every 5th growth |
+| VIII | Rain on the Survey | Showers wet the driest row; time the ochre |
+| IX | The Slug Census | The slug severs old thread every 4th growth |
+| X | Rot and Rain | Rot eats the routes rain just repriced |
+| XI | The Grazed Margin | Wet ochre tempts you to linger for the graze |
+| XII | The Whole Atlas | Four knots, every system awake |
 
 ## Tech
 
 Vanilla Three.js (0.160.0 via unpkg import map), no build step,
 static files. The sim (`physics.js`) is pure and deterministic —
 no DOM, no randomness — so every grove is certified by an exact
-A\* solver over tip + trail state, and bot-tested: random growth
-wins ≤5% from grove II on, greedy nearest-root fails II onward,
-the solver line wins at par. Groves IV–XII carry the depth signs
-— rot stains, rain sheen, slug trails — drawn and named while
-their systems stay sealed, awaiting their season.
+A\* solver over the full state (ordered trail, rot set, wet
+row, slug, fed roots, purse, cadence phase), and bot-tested:
+random growth wins ≤5% from grove II on, greedy nearest-root
+fails II onward, the solver line wins at par. Ablation solves
+prove each system load-bearing: switching rot, rain or slugs
+off changes the certified par or the purse it needs.
 
 ```sh
 npm test          # smoke + bot certification + tail check

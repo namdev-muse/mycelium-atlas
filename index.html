@@ -6,7 +6,7 @@
 <title>The Mycelium Atlas</title>
 <meta name="description" content="A 3D birchwood forest-floor puzzle. Grow the pale thread from the mother colony to every root knot before the spore purse empties — dry ochre costs double, amber nutrient gives back.">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>
@@ -36,7 +36,7 @@
       <span><i class="sw dry"></i>dry ochre · 2</span>
       <span><i class="sw nutrient"></i>amber · +1 back</span>
       <span><i class="sw root"></i>root knot</span>
-      <span><i class="sw sign"></i>signs · 1 (rot / rain / slug)</span>
+      <span><i class="sw sign"></i>signs (rot / rain / slug)</span>
     </div>
     <div id="rule-chips"></div>
     <p id="readout" role="status">The tip glows. Grow, surveyor.</p>
@@ -86,16 +86,22 @@
         <strong>B</strong> inside the purse. <strong>Shift+R</strong> surveys
         anew, <strong>P</strong> pauses, <strong>M</strong> mutes,
         <strong>Esc</strong> returns to the atlas.</p>
+      <p>From grove VII the signs wake: <strong>rot</strong> blocks the thread
+        and spreads toward the tip every 5th growth; <strong>rain</strong>
+        wets the driest row every 4th growth, so its ochre costs 1;
+        the <strong>slug</strong> grazes every 4th growth, severing the
+        oldest thread beside it — all beyond withers. The chips above the
+        readout count down to each firing.</p>
     </details>
     <div id="settings" aria-label="Settings">
       <label><input type="checkbox" id="set-shake"> Screen shake</label>
       <label><input type="checkbox" id="set-flash"> Flashing &amp; bursts</label>
       <label class="vol">Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
     </div>
-    <p class="colophon">Plates I–XII surveyed · the signs await their season · v0.3.0</p>
+    <p class="colophon">Plates I–XII surveyed · rot, rain and slug awake from VII · v0.4.0</p>
   </section>
 </div>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>
