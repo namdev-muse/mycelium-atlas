@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.5.0 — 3D birchwood forest-floor puzzle.
+// The Mycelium Atlas v1.0.0 — 3D birchwood forest-floor puzzle.
 // Grow the pale thread from the mother colony to every root knot
 // before the spore purse empties. Sim lives in physics.js; this
 // file is scene, input, juice and the field-journal UI.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, GROVES, SEALED_GROVES, SYSTEMS, parseGrove, createState,
   grow, denial, legalMoves, tipOf, tileAt, tileCost, solve, key, countdowns,
-} from './physics.js?v=0.5.0';
+} from './physics.js?v=1.0.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);

@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.5.0 — pure deterministic sim.
+// The Mycelium Atlas v1.0.0 — pure deterministic sim.
 // No DOM, no randomness: the grove, the thread, spore costs,
 // denials and ranks are all decided here so tests can certify
 // every grove with an exact solver.
@@ -12,7 +12,7 @@
 // route is not always the cheapest. Par is the solver-optimal
 // number of growths; rank S at par, A at par+2, B inside budget.
 
-export const VERSION = '0.5.0';
+export const VERSION = '1.0.0';
 
 // Depth systems, seeded at M1–M3 as inert signs, unsealed at M4:
 // rot wakes in VII, rain in VIII, slugs in IX, combined X–XII.
