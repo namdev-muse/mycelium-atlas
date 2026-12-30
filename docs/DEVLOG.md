@@ -113,3 +113,12 @@ moss tones, so the terraces read as authored ground.
 - No sim changes: pars, budgets and systems untouched; bot
   certification identical. Scorecard and live playtest are
   recorded in the sprint milestone log.
+
+## v1.0.0 — release (2026-12-30)
+
+The atlas is complete: twelve groves, three depth systems
+(rot, rain, slugs) awake from grove VII and combined X–XII,
+solver-certified pars, and the field-journal plate menu over
+the live dusk birchwood. Release-only bump from the playtested
+v0.5.0 build — no gameplay, feel or UI changes. Final live
+playthrough and visual scorecard recorded in the sprint log.
