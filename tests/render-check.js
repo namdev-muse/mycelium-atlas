@@ -1,4 +1,4 @@
-// The Mycelium Atlas v0.5.0 — headless render check.
+// The Mycelium Atlas v1.0.0 — headless render check.
 // Captures menu / grove I / mid-growth / win / fail / portrait /
 // wide and asserts version, menu, chips, settings, no page errors.
 import path from 'node:path';
@@ -11,7 +11,7 @@ const { page } = game;
 try {
   await game.goto('');
   const version = await page.evaluate(() => window.__atlas.version);
-  check('hook version 0.5.0', version === '0.5.0', version);
+  check('hook version 1.0.0', version === '1.0.0', version);
   check('menu mode at boot', await page.evaluate(() => window.__atlas.mode()) === 'menu');
   const menuText = await page.evaluate(() => document.getElementById('menu').innerText);
   check('menu title', menuText.includes('Mycelium'));
